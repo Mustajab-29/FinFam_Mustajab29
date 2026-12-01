@@ -527,20 +527,20 @@
         <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-2.5">
           <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
             <input type="checkbox" id="slip-auto-save-toggle" checked class="rounded text-emerald-600 focus:ring-0" />
-            <span>Langsung simpan & update saldo otomatis setelah scan</span>
+            <span>Auto-simpan jika dibaca oleh AI Gemini</span>
           </label>
           <div class="flex items-center gap-2">
-            <button type="button" onclick="toggleGeminiKeyBox()" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/25 cursor-pointer">Atur API Key AI</button>
+            <button type="button" onclick="toggleGeminiKeyBox()" id="btn-toggle-ai-key" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-300 hover:bg-amber-500/30 cursor-pointer">Pasang Gemini API Key (Gratis)</button>
             <span id="slip-ocr-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">Siap Scan</span>
           </div>
         </div>
 
-        <div id="gemini-key-box" class="hidden rounded-2xl bg-indigo-500/10 border border-indigo-500/25 p-3 space-y-2">
+        <div id="gemini-key-box" class="rounded-2xl bg-indigo-500/10 border border-indigo-500/25 p-3 space-y-2">
           <p class="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
-            Opsional: Masukkan <strong>Gemini API Key</strong> (gratis di <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="underline text-indigo-500">aistudio.google.com</a>) untuk akurasi AI tertinggi di GitHub. Tersimpan hanya di browser Anda.
+            Agar slip gaji (tabel kecil / PDF screenshot) terbaca <strong>99% akurat</strong> tanpa karakter acak, masukkan <strong>Gemini API Key</strong> gratis dari <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="underline text-indigo-400 font-bold">aistudio.google.com/apikey</a>:
           </p>
           <div class="flex items-center gap-2">
-            <input type="password" id="gemini-key-input" placeholder="AIzaSy..." class="flex-1 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs" />
+            <input type="password" id="gemini-key-input" placeholder="Tempel API Key AIzaSy... di sini" class="flex-1 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs" />
             <button type="button" onclick="saveUserGeminiKey()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">Simpan Key</button>
           </div>
         </div>
@@ -1017,14 +1017,72 @@
     const apiKey = "";
     const USER_GEMINI_KEY_STORAGE = "dompet_keluarga_gemini_api_key";
     const STORAGE_KEY = "dompet_keluarga_pro_v3_state";
+    const GSHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwOSZxH36bT1-726EjoemNBnonDvmVgoxFww3GH1KmUlM_BWYKnoTjkW7cC_-vyPVwC/exec";
+
+    const MONTH_NAMES = [
+      "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+      "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+    ];
+    const SHADOW_YEARS = [2026, 2027, 2028, 2029, 2030];
+
+    const DEBT_TYPES = [
+      "KPR RUMAH",
+      "CC Cimb Niaga",
+      "CC OCBC",
+      "CC BRI",
+      "Kredivo Irul",
+      "Kredivo Kiki",
+      "YUP Irul",
+      "Tiktok Kiki",
+      "Tiktok Khairul",
+      "Other"
+    ];
+
+    const INCOME_CATEGORIES = ["Gaji Bulanan", "Bonus & Lembur", "Pelunasan Piutang", "Tarik Tabungan", "Lainnya"];
+    const EXPENSE_CATEGORIES = ["Belanja Bulanan", "Tagihan & Utilitas", "Cicilan Hutang", "Setor Tabungan", "Transport & Makan", "Keluarga & Lainnya"];
+
+    const DEFAULT_STATE = {
+      darkMode: true,
+      slips: [],
+      transactions: [],
+      savings: [],
+      debts: [],
+      receivables: [],
+      shadowSelectedMonth: new Date().getMonth(),
+      shadowSelectedYear: 2026,
+      shadowPlans: [],
+      gsheetLastSync: null
+    };
+
+    let state = null;
+    let activeTab = "dashboard";
+    let activeDebtTypeFilter = "ALL";
+    let flowBarChart = null;
+    let expenseDonutChart = null;
+    let lastUploadedSlipImage = { base64: "", mimeType: "image/jpeg" };
+    let syncDebounceTimer = null;
+
+    function saveState(triggerSync = true) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn("Gagal menyimpan ke localStorage:", e);
+      }
+      if (triggerSync && GSHEET_WEBHOOK_URL) {
+        clearTimeout(syncDebounceTimer);
+        syncDebounceTimer = setTimeout(() => {
+          syncAllToGSheet(true);
+        }, 700);
+      }
+    }
 
     function getActiveGeminiKey() {
-      if (apiKey && apiKey.trim()) return apiKey.trim();
       try {
-        return (localStorage.getItem(USER_GEMINI_KEY_STORAGE) || "").trim();
-      } catch (e) {
-        return "";
-      }
+        const userKey = (localStorage.getItem(USER_GEMINI_KEY_STORAGE) || "").trim();
+        if (userKey) return userKey;
+      } catch (e) {}
+      if (apiKey && apiKey.trim()) return apiKey.trim();
+      return "";
     }
 
     function toggleGeminiKeyBox() {
@@ -1042,60 +1100,24 @@
       try {
         localStorage.setItem(USER_GEMINI_KEY_STORAGE, val);
       } catch (e) {}
-      document.getElementById("gemini-key-box")?.classList.add("hidden");
-      showToast(val ? "Gemini API Key disimpan di browser Anda!" : "API Key dikosongkan (memakai OCR lokal).", "success");
+      updateGeminiKeyUI();
+      showToast(val ? "Gemini API Key aktif! Upload slip akan terbaca akurat." : "API Key dikosongkan.", "success");
     }
 
-    const DEBT_TYPES = [
-      "KPR RUMAH",
-      "CC Cimb Niaga",
-      "CC OCBC",
-      "CC BRI",
-      "Kredivo Irul",
-      "Kredivo Kiki",
-      "YUP Irul",
-      "Tiktok Kiki",
-      "Tiktok Khairul",
-      "Other"
-    ];
-
-    const INCOME_CATEGORIES = ["Gaji Bulanan", "Bonus & Lembur", "Pelunasan Piutang", "Tarik Tabungan", "Lainnya"];
-    const MONTH_NAMES = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
-    const SHADOW_YEARS = [2026, 2027, 2028, 2029, 2030];
-    const GSHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwOSZxH36bT1-726EjoemNBnonDvmVgoxFww3GH1KmUlM_BWYKnoTjkW7cC_-vyPVwC/exec";
-
-    const DEFAULT_STATE = {
-      darkMode: true,
-      slips: [],
-      transactions: [],
-      savings: [],
-      debts: [],
-      receivables: [],
-      shadowSelectedMonth: new Date().getMonth(),
-      shadowSelectedYear: 2026,
-      shadowPlans: [],
-      gsheetLastSync: ""
-    };
-
-    let state = null;
-    let activeTab = "dashboard";
-    let activeDebtTypeFilter = "ALL";
-    let lastUploadedSlipImage = { base64: "", mimeType: "image/jpeg" };
-    let flowBarChart = null;
-    let expenseDonutChart = null;
-    let syncDebounceTimer = null;
-
-    function saveState(triggerCloud = true) {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        console.warn("Gagal menyimpan ke localStorage:", e);
+    function updateGeminiKeyUI() {
+      const hasKey = Boolean(getActiveGeminiKey());
+      const box = document.getElementById("gemini-key-box");
+      const btn = document.getElementById("btn-toggle-ai-key");
+      const inp = document.getElementById("gemini-key-input");
+      if (inp) inp.value = getActiveGeminiKey();
+      if (btn) {
+        btn.textContent = hasKey ? "AI Gemini Aktif ✓" : "Pasang Gemini API Key (Gratis)";
+        btn.className = hasKey
+          ? "text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 cursor-pointer"
+          : "text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-300 hover:bg-amber-500/30 cursor-pointer";
       }
-      if (triggerCloud && GSHEET_WEBHOOK_URL) {
-        clearTimeout(syncDebounceTimer);
-        syncDebounceTimer = setTimeout(() => {
-          syncAllToGSheet(true);
-        }, 1200);
+      if (box) {
+        box.classList.toggle("hidden", hasKey);
       }
     }
 
@@ -1400,9 +1422,12 @@
     function parseCleanAmount(val) {
       if (typeof val === "number") return Math.round(val);
       if (!val) return 0;
-      const cleaned = String(val).replace(/[^0-9.,-]/g, "").replace(/\./g, "").replace(",", ".");
-      const n = parseFloat(cleaned);
-      return Number.isFinite(n) ? Math.round(n) : 0;
+      let s = String(val).trim().replace(/[^\d.,-]/g, "");
+      // Tangani format desimal Rupiah seperti 1.250.000,00 atau 1,250,000.00
+      s = s.replace(/[.,]00$/, "");
+      const digitsOnly = s.replace(/[^\d-]/g, "");
+      const n = parseInt(digitsOnly, 10);
+      return Number.isFinite(n) ? n : 0;
     }
 
     function normalizeSlipItems(arr) {
@@ -1423,6 +1448,7 @@
       document.getElementById("slip-upload-placeholder").classList.remove("hidden");
       document.getElementById("slip-ocr-badge").textContent = "Siap Scan";
       document.getElementById("slip-ocr-hint").textContent = "Pilih foto atau screenshot slip gaji untuk membaca seluruh komponen secara otomatis.";
+      updateGeminiKeyUI();
 
       if (editId) {
         const s = (state.slips || []).find(x => x.id === editId);
@@ -1597,13 +1623,20 @@
 
       lines.forEach(line => {
         const uLine = line.toUpperCase();
-        const matches = line.match(/\d{1,3}(?:[.,]\d{3})+|\d{5,9}/g);
+        const matches = line.match(/\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?|\d{5,9}/g);
         if (!matches) return;
         const amt = parseCleanAmount(matches[matches.length - 1]);
-        if (amt < 10000 || amt > 500000000) return;
+        if (amt < 10000 || amt > 250000000) return;
 
-        let label = line.replace(/\d{1,3}(?:[.,]\d{3})+|\d{5,9}/g, "").replace(/[:=|\-Rp\.]+/gi, " ").trim();
-        if (!label || label.length < 3) label = "Komponen Slip";
+        let label = line
+          .replace(/\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?|\d{5,9}/g, "")
+          .replace(/[^a-zA-Z0-9\s/()&-]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+
+        // Abaikan baris yang hanya berisi simbol/noise OCR
+        const letterCount = (label.match(/[a-zA-Z]/g) || []).length;
+        if (letterCount < 3) return;
 
         if (uLine.includes("TAKE HOME") || uLine.includes("THP") || uLine.includes("GAJI BERSIH") || uLine.includes("TRANSFER") || uLine.includes("NET") || uLine.includes("DITERIMA")) {
           detectedThp = amt;
@@ -1645,16 +1678,21 @@
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement("canvas");
+          const scale = img.width < 1400 ? 2 : 1.3;
+          const w = Math.round(img.width * scale);
+          const h = Math.round(img.height * scale);
           const rad = (deg * Math.PI) / 180;
           const swap = deg === 90 || deg === 270;
-          canvas.width = swap ? img.height : img.width;
-          canvas.height = swap ? img.width : img.height;
+          canvas.width = swap ? h : w;
+          canvas.height = swap ? w : h;
           const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
           ctx.translate(canvas.width / 2, canvas.height / 2);
           ctx.rotate(rad);
-          ctx.filter = "contrast(1.35) grayscale(1)";
-          ctx.drawImage(img, -img.width / 2, -img.height / 2);
-          resolve(canvas.toDataURL("image/jpeg", 0.92));
+          ctx.filter = "contrast(1.45) grayscale(1) brightness(1.05)";
+          ctx.drawImage(img, -w / 2, -h / 2, w, h);
+          resolve(canvas.toDataURL("image/jpeg", 0.94));
         };
         img.onerror = () => resolve(dataUrl);
         img.src = dataUrl;
@@ -1805,8 +1843,9 @@ Catatan:
           recalcSlipForm();
 
           const autoSave = document.getElementById("slip-auto-save-toggle")?.checked ?? true;
-          if (autoSave && extracted.thp > 0) {
-            badgeEl.textContent = activeKey ? "Berhasil Dibaca AI" : "Berhasil Dibaca OCR";
+          const usedAI = Boolean(activeKey);
+          if (usedAI && autoSave && extracted.thp > 0) {
+            badgeEl.textContent = "Berhasil Dibaca AI";
             const slipObj = {
               id: `slip-${Date.now()}`,
               member: extracted.member,
@@ -1828,9 +1867,11 @@ Catatan:
             closeModal("slip-modal");
             showToast(`Slip gaji ${extracted.name} (${extracted.period}) otomatis dicatat ke ${accountName(extracted.account)} sebesar ${formatRupiah(extracted.thp)}!`, "success");
           } else {
-            badgeEl.textContent = "Silakan Cek Angka";
-            hintEl.textContent = "Foto slip sudah siap di-upload ke Google Drive. Silakan lengkapi nominal di bawah lalu klik Simpan Slip Gaji.";
-            showToast("Silakan periksa/lengkapi nominal slip lalu klik Simpan Slip Gaji.", "info");
+            badgeEl.textContent = usedAI ? "Cek Hasil AI" : "Mode OCR Lokal (Perlu Cek)";
+            hintEl.textContent = usedAI
+              ? "Silakan periksa kembali angka hasil AI di bawah lalu klik Simpan Slip Gaji."
+              : "Anda belum memasang Gemini API Key, sehingga hasil OCR lokal perlu dicek/diperbaiki manual sebelum klik Simpan Slip Gaji.";
+            showToast(usedAI ? "Hasil AI siap dicek. Klik Simpan Slip Gaji." : "Pasang Gemini API Key agar terbaca otomatis 99% akurat, atau perbaiki angka di bawah.", "info");
           }
         } catch (err) {
           console.error(err);
