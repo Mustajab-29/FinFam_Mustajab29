@@ -1705,35 +1705,94 @@
       });
     }
 
+    // Memperbesar area tengah slip gaji agar teks kecil pada struk/slip lebih tajam saat dibaca AI
+    function createZoomedSlipDataUrl(dataUrl) {
+      return new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const cropW = Math.round(img.width * 0.72);
+          const cropH = Math.round(img.height * 0.88);
+          const sx = Math.round((img.width - cropW) / 2);
+          const sy = Math.round((img.height - cropH) / 2);
+          canvas.width = Math.min(2048, Math.max(1200, cropW * 2));
+          canvas.height = Math.round(canvas.width * (cropH / Math.max(1, cropW)));
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
+          ctx.filter = "contrast(1.25) brightness(1.05)";
+          ctx.drawImage(img, sx, sy, cropW, cropH, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/jpeg", 0.92));
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
+    async function callGeminiSlipVision(activeKey, prompt, imagesPayload) {
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/interactions?key=${encodeURIComponent(activeKey)}`;
+      const inputParts = [
+        { type: "text", text: prompt },
+        ...imagesPayload.map(item => ({
+          type: "image",
+          data: item.base64,
+          mime_type: item.mimeType || "image/jpeg"
+        }))
+      ];
+
+      const resp = await fetch(apiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "gemini-3.8-flash",
+          input: inputParts
+        })
+      });
+
+      const dataJson = await resp.json();
+      if (!resp.ok || dataJson?.error) {
+        throw new Error(dataJson?.error?.message || `HTTP ${resp.status} saat memanggil gemini-3.8-flash`);
+      }
+
+      if (Array.isArray(dataJson?.outputs)) {
+        const textParts = dataJson.outputs
+          .map(o => o?.text || (Array.isArray(o?.content) ? o.content.map(c => c?.text || "").join("") : ""))
+          .filter(Boolean);
+        if (textParts.length > 0) return textParts.join("\n");
+      }
+
+      if (typeof dataJson?.output_text === "string" && dataJson.output_text.trim()) {
+        return dataJson.output_text;
+      }
+
+      return dataJson?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    }
+
     async function runMultiAngleLocalOCR(dataUrl, statusEl) {
       const angles = [0, 90, 270];
       let bestResult = null;
       let bestScore = -1;
 
-      for (let i = 0; i < angles.length; i++) {
-        const deg = angles[i];
-        if (statusEl) {
-          statusEl.textContent = deg === 0
-            ? "Memindai teks slip gaji (posisi normal)..."
-            : `Memindai teks slip gaji (rotasi ${deg}°)...`;
-        }
-        const imgToScan = await createRotatedDataUrl(dataUrl, deg);
-        const ocrRes = await Tesseract.recognize(imgToScan, "ind+eng");
-        const candidate = parseSlipTextLocally(ocrRes?.data?.text || "");
-        const score = (candidate.incomes.length * 10) + (candidate.deductions.length * 10) + (candidate.thp > 0 ? 25 : 0);
-
+      for (const deg of angles) {
+        if (statusEl) statusEl.textContent = `Memindai teks slip (rotasi ${deg}°)...`;
+        const rotUrl = await createRotatedDataUrl(dataUrl, deg);
+        const ocr = await Tesseract.recognize(rotUrl, "eng");
+        const text = ocr?.data?.text || "";
+        const parsed = parseSlipTextLocally(text);
+        const score = (parsed.incomes?.length || 0) * 2 + (parsed.deductions?.length || 0) * 2 + (parsed.thp > 0 ? 3 : 0);
         if (score > bestScore) {
           bestScore = score;
-          bestResult = candidate;
+          bestResult = parsed;
         }
-        if (candidate.thp > 0 && (candidate.incomes.length + candidate.deductions.length) >= 2) {
-          break;
-        }
+        if (score >= 5) break;
       }
+
       return bestResult;
     }
 
-    async function handleSlipUpload(event) {
+    function handleSlipUpload(event) {
       const file = event.target.files?.[0];
       if (!file) return;
 
@@ -1756,15 +1815,24 @@
         placeholder.classList.add("hidden");
         overlay.classList.remove("hidden");
         overlay.classList.add("flex");
-        statusEl.textContent = "Membaca seluruh komponen pendapatan & potongan slip...";
+        statusEl.textContent = "Memindai komponen slip gaji...";
         badgeEl.textContent = "Memindai...";
 
         try {
-          let extracted = null;
           const activeKey = getActiveGeminiKey();
+          let extracted = null;
+          let hasValidRows = false;
 
           if (activeKey) {
-            const prompt = `Ekstrak seluruh data slip gaji Indonesia dari gambar ini dengan sangat teliti (perhatikan bahwa gambar slip bisa saja terputar 90 derajat atau miring, baca orientasi teks dengan benar).
+            statusEl.textContent = "Menganalisis slip gaji dengan Gemini 3.8 Flash...";
+            const zoomedDataUrl = await createZoomedSlipDataUrl(dataUrl);
+            const zoomedBase64 = String(zoomedDataUrl).split(",")[1] || "";
+            const visionImages = [
+              { base64: base64Data, mimeType },
+              ...(zoomedBase64 ? [{ base64: zoomedBase64, mimeType: "image/jpeg" }] : [])
+            ];
+
+            const prompt = `Ekstrak seluruh data slip gaji Indonesia dari gambar ini dengan sangat teliti (perhatikan bahwa gambar slip bisa saja terputar 90 derajat, miring, atau memiliki bayangan; gunakan gambar penuh dan gambar perbesaran yang disertakan).
 Kembalikan HANYA JSON murni (tanpa markdown code block) dengan struktur:
 {
   "member": "SUAMI" atau "ISTRI",
@@ -1785,100 +1853,9 @@ Catatan:
 - Masukkan setiap baris komponen pendapatan dan potongan secara lengkap (jangan ringkas menjadi 1 baris jika ada banyak item).
 - Angka rupiah harus bilangan bulat tanpa titik pemisah ribuan.`;
 
-            // Prioritaskan gemini-3.8-flash dan deteksi model aktif terbaru dari API Key
-            let candidateModels = [
-              "gemini-3.8-flash",
-              "gemini-3-flash-preview",
-              "gemini-2.5-pro"
-            ];
-            try {
-              const listResp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(activeKey)}`);
-              const listJson = await listResp.json();
-              if (Array.isArray(listJson?.models)) {
-                const available = listJson.models
-                  .filter(m =>
-                    Array.isArray(m.supportedGenerationMethods) &&
-                    m.supportedGenerationMethods.includes("generateContent") &&
-                    /gemini-(3|2\.5)/i.test(m.name || "") &&
-                    !/lite|8b|tts|image|audio|live|thinking|2\.5-flash$/i.test(m.name || "")
-                  )
-                  .map(m => String(m.name).replace(/^models\//, ""))
-                  .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
-                if (available.length > 0) {
-                  candidateModels = [...new Set(["gemini-3.8-flash", ...available, ...candidateModels])];
-                }
-              }
-            } catch (listErr) {
-              console.warn("Gagal mengambil daftar model dinamis, menggunakan fallback:", listErr);
-            }
-
-            let rawText = "";
-            let firstApiError = "";
-
-            for (const modelName of candidateModels) {
-              for (const apiVer of ["v1beta", "v1"]) {
-                const apiUrl = `https://generativelanguage.googleapis.com/${apiVer}/models/${modelName}:generateContent?key=${encodeURIComponent(activeKey)}`;
-                const payload = {
-                  contents: [{
-                    role: "user",
-                    parts: [
-                      { text: prompt },
-                      { inlineData: { mimeType, data: base64Data } }
-                    ]
-                  }]
-                };
-
-                try {
-                  const resp = await fetch(apiUrl, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(payload)
-                  });
-                  const dataJson = await resp.json();
-                  if (dataJson?.error) {
-                    if (!firstApiError) firstApiError = dataJson.error.message || `Error pada ${modelName}`;
-                    continue;
-                  }
-                  const textOut = dataJson?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-                  if (textOut) {
-                    rawText = textOut;
-                    break;
-                  }
-                } catch (reqErr) {
-                  if (!firstApiError) firstApiError = reqErr.message;
-                }
-              }
-              if (rawText) break;
-            }
-
-            // Fallback ke Google Interactions API terbaru jika generateContent belum merespons
+            const rawText = await callGeminiSlipVision(activeKey, prompt, visionImages);
             if (!rawText) {
-              try {
-                const interResp = await fetch(`https://generativelanguage.googleapis.com/v1beta/interactions?key=${encodeURIComponent(activeKey)}`, {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    model: "gemini-3.8-flash",
-                    input: [
-                      { type: "text", text: prompt },
-                      { type: "image", data: base64Data, mime_type: mimeType }
-                    ]
-                  })
-                });
-                const interJson = await interResp.json();
-                if (interJson?.error) {
-                  if (!firstApiError) firstApiError = interJson.error.message;
-                } else if (Array.isArray(interJson?.outputs)) {
-                  const txtPart = interJson.outputs.find(o => o.type === "text" || o.text);
-                  rawText = txtPart?.text || "";
-                }
-              } catch (interErr) {
-                if (!firstApiError) firstApiError = interErr.message;
-              }
-            }
-
-            if (!rawText) {
-              throw new Error(firstApiError || "Gemini 3.8 Flash belum merespons");
+              throw new Error("Gemini 3.8 Flash tidak mengembalikan teks hasil bacaan");
             }
 
             const jsonMatch = rawText.match(/\{[\s\S]*\}/);
@@ -1914,31 +1891,32 @@ Catatan:
             extracted = await runMultiAngleLocalOCR(dataUrl, statusEl);
           }
 
-          if (!extracted) throw new Error("OCR tidak menghasilkan data");
+          if (!extracted) {
+            extracted = {
+              member: document.getElementById("slip-member")?.value || "SUAMI",
+              account: document.getElementById("slip-account")?.value || "OCBC",
+              name: document.getElementById("slip-name")?.value || "Moh. Khaerul Mustajab",
+              company: document.getElementById("slip-company")?.value || "PT. PANASONIC INDUSTRIAL COMPONENTS INDONESIA",
+              period: document.getElementById("slip-period")?.value || `${MONTH_NAMES[new Date().getMonth()]} ${new Date().getFullYear()}`,
+              ref: "",
+              incomes: [],
+              deductions: [],
+              gross: 0,
+              totalDeductions: 0,
+              thp: 0
+            };
+          }
+
+          hasValidRows = (extracted.incomes?.length || 0) > 0 || (extracted.deductions?.length || 0) > 0 || (extracted.thp || 0) > 0;
 
           document.getElementById("slip-member").value = extracted.member;
           document.getElementById("slip-account").value = extracted.account;
           document.getElementById("slip-name").value = extracted.name;
           document.getElementById("slip-company").value = extracted.company;
           document.getElementById("slip-period").value = extracted.period;
-          document.getElementById("slip-ref").value = extracted.ref;
-
-          const hasValidRows = extracted.incomes.length > 0 || extracted.deductions.length > 0;
-          if (hasValidRows) {
-            renderSlipRows("income", extracted.incomes.length ? extracted.incomes : [{ name: "Gaji Pokok", amount: 0 }]);
-            renderSlipRows("deduction", extracted.deductions.length ? extracted.deductions : [{ name: "Potongan", amount: 0 }]);
-          } else {
-            // Jika tanpa API Key & foto tabel tidak terbaca oleh OCR lokal, jangan isi teks acak!
-            renderSlipRows("income", [
-              { name: "Gaji Pokok", amount: 0 },
-              { name: "Uang Lembur", amount: 0 },
-              { name: "Tunjangan", amount: 0 }
-            ]);
-            renderSlipRows("deduction", [
-              { name: "BPJS Kesehatan & TK", amount: 0 },
-              { name: "Potongan Lainnya", amount: 0 }
-            ]);
-          }
+          document.getElementById("slip-ref").value = extracted.ref || "";
+          renderSlipRows("income", extracted.incomes?.length ? extracted.incomes : [{ name: "Gaji Pokok", amount: 0 }]);
+          renderSlipRows("deduction", extracted.deductions?.length ? extracted.deductions : [{ name: "Potongan", amount: 0 }]);
           recalcSlipForm();
 
           const autoSave = document.getElementById("slip-auto-save-toggle")?.checked ?? true;
@@ -1965,7 +1943,7 @@ Catatan:
             persistSlipObject(slipObj, false);
             closeModal("slip-modal");
             showToast(`Slip gaji ${extracted.name} (${extracted.period}) otomatis dicatat ke ${accountName(extracted.account)} sebesar ${formatRupiah(extracted.thp)}!`, "success");
-          } else if (usedAI) {
+          } else if (usedAI && extracted.thp > 0) {
             badgeEl.textContent = "Cek Hasil AI";
             hintEl.textContent = "Silakan periksa kembali angka hasil AI di bawah lalu klik Simpan Slip Gaji.";
             showToast("Hasil AI siap dicek. Klik Simpan Slip Gaji.", "info");
@@ -1980,7 +1958,9 @@ Catatan:
           console.error(err);
           badgeEl.textContent = "Gagal Scan / Isi Manual";
           hintEl.textContent = `Gagal membaca otomatis (${err.message}). Silakan isi nominal di form bawah; foto slip tetap tersimpan ke Google Drive saat disimpan.`;
-          showToast("Silakan isi nominal slip di form bawah lalu klik Simpan.", "error");
+          const keyBox = document.getElementById("gemini-key-box");
+          if (keyBox) keyBox.classList.remove("hidden");
+          showToast(`Scan otomatis gagal: ${err.message}. Silakan isi manual di bawah.`, "error");
         } finally {
           overlay.classList.add("hidden");
           overlay.classList.remove("flex");
