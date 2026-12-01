@@ -1764,7 +1764,7 @@
           const activeKey = getActiveGeminiKey();
 
           if (activeKey) {
-            const prompt = `Ekstrak seluruh data slip gaji Indonesia dari gambar ini dengan sangat teliti.
+            const prompt = `Ekstrak seluruh data slip gaji Indonesia dari gambar ini dengan sangat teliti (perhatikan bahwa gambar slip bisa saja terputar 90 derajat atau miring, baca orientasi teks dengan benar).
 Kembalikan HANYA JSON murni (tanpa markdown code block) dengan struktur:
 {
   "member": "SUAMI" atau "ISTRI",
@@ -1785,26 +1785,40 @@ Catatan:
 - Masukkan setiap baris komponen pendapatan dan potongan secara lengkap (jangan ringkas menjadi 1 baris jika ada banyak item).
 - Angka rupiah harus bilangan bulat tanpa titik pemisah ribuan.`;
 
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(activeKey)}`;
-            const payload = {
-              contents: [{
-                role: "user",
-                parts: [
-                  { text: prompt },
-                  { inlineData: { mimeType, data: base64Data } }
-                ]
-              }]
-            };
+            const candidateModels = ["gemini-3-flash-preview", "gemini-3.8-flash", "gemini-2.5-flash-latest"];
+            let result = null;
+            let lastApiError = "";
 
-            const resp = await fetch(apiUrl, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(payload)
-            });
-            const result = await resp.json();
-            if (result?.error) {
-              throw new Error(result.error.message || "Gemini API Error");
+            for (const modelName of candidateModels) {
+              const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(activeKey)}`;
+              const payload = {
+                contents: [{
+                  role: "user",
+                  parts: [
+                    { text: prompt },
+                    { inlineData: { mimeType, data: base64Data } }
+                  ]
+                }]
+              };
+
+              const resp = await fetch(apiUrl, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+              });
+              const dataJson = await resp.json();
+              if (dataJson?.error) {
+                lastApiError = dataJson.error.message || `Error pada ${modelName}`;
+                continue;
+              }
+              result = dataJson;
+              break;
             }
+
+            if (!result) {
+              throw new Error(lastApiError || "Semua model Gemini Vision gagal merespons");
+            }
+
             const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text || "";
             const jsonMatch = rawText.match(/\{[\s\S]*\}/);
             if (jsonMatch) {
