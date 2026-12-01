@@ -14,6 +14,8 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Tesseract.js (OCR Lokal Gratis Tanpa API Key untuk GitHub Pages) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
   <script>
     tailwind.config = {
@@ -182,7 +184,6 @@
       <!-- TAB 1: DASHBOARD OVERVIEW                                         -->
       <!-- ================================================================= -->
       <section id="tab-dashboard" class="tab-content space-y-6">
-        <!-- Kartu Saldo Rekening Utama -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div class="rounded-3xl bg-gradient-to-br from-teal-900 via-slate-900 to-slate-900 text-white border border-teal-500/30 p-5 shadow-xs">
             <div class="flex items-center justify-between">
@@ -212,7 +213,6 @@
           </div>
         </div>
 
-        <!-- Ringkasan Metrik Keuangan -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4">
             <p class="text-xs text-slate-500 dark:text-slate-400">Total Tabungan</p>
@@ -232,7 +232,6 @@
           </div>
         </div>
 
-        <!-- Grafik Pemasukan vs Pengeluaran & Distribusi Pengeluaran -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
           <div class="lg:col-span-2 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5">
             <h3 class="font-display font-bold text-sm sm:text-base mb-3">Arus Kas Masuk vs Keluar</h3>
@@ -248,7 +247,6 @@
           </div>
         </div>
 
-        <!-- Aktivitas Terbaru -->
         <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-3">
           <div class="flex items-center justify-between">
             <h3 class="font-display font-bold text-sm sm:text-base">Transaksi Terakhir</h3>
@@ -350,7 +348,6 @@
           </button>
         </div>
 
-        <!-- Filter Jenis Hutang -->
         <div id="debt-filter-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
 
         <div id="debts-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
@@ -374,59 +371,33 @@
       </section>
 
       <!-- ================================================================= -->
-      <!-- TAB 7: PENCATATAN BAYANGAN (FILTER BULAN & TAHUN)                 -->
+      <!-- TAB 7: PENCATATAN BAYANGAN (FILTER DROPDOWN BULAN & TAHUN)        -->
       <!-- ================================================================= -->
       <section id="tab-shadow" class="tab-content hidden space-y-5">
-        <!-- Ringkasan Akumulasi 1 Tahun Sesuai Dropdown Tahun -->
+        <!-- Ringkasan Akumulasi 1 Tahun Penuh -->
         <div class="rounded-3xl bg-slate-900 text-white border border-slate-800 p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <p id="shadow-year-in-label" class="text-[11px] text-slate-400 font-semibold">Total Proyeksi Masuk (Tahun 2026)</p>
+            <p class="text-[11px] text-slate-400 font-semibold">Total Proyeksi Masuk (1 Tahun)</p>
             <p id="shadow-year-in" class="font-display text-lg font-extrabold text-emerald-400 mt-0.5">Rp 0</p>
           </div>
           <div>
-            <p id="shadow-year-out-label" class="text-[11px] text-slate-400 font-semibold">Total Rencana Keluar (Tahun 2026)</p>
+            <p class="text-[11px] text-slate-400 font-semibold">Total Rencana Keluar (1 Tahun)</p>
             <p id="shadow-year-out" class="font-display text-lg font-extrabold text-rose-400 mt-0.5">Rp 0</p>
           </div>
           <div>
-            <p id="shadow-year-net-label" class="text-[11px] text-slate-400 font-semibold">Estimasi Akumulasi Sisa Tahun 2026</p>
+            <p class="text-[11px] text-slate-400 font-semibold">Estimasi Akumulasi Sisa 1 Tahun</p>
             <p id="shadow-year-net" class="font-display text-lg font-extrabold text-violet-300 mt-0.5">Rp 0</p>
           </div>
         </div>
 
         <!-- Filter Dropdown Bulan & Tahun -->
         <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-3">
-            <div>
-              <label for="shadow-filter-month" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Filter Bulan</label>
-              <select id="shadow-filter-month" onchange="onShadowFilterChange()" class="rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs sm:text-sm font-bold text-slate-900 dark:text-white cursor-pointer">
-                <option value="0">Januari</option>
-                <option value="1">Februari</option>
-                <option value="2">Maret</option>
-                <option value="3">April</option>
-                <option value="4">Mei</option>
-                <option value="5">Juni</option>
-                <option value="6">Juli</option>
-                <option value="7">Agustus</option>
-                <option value="8">September</option>
-                <option value="9">Oktober</option>
-                <option value="10">November</option>
-                <option value="11">Desember</option>
-              </select>
-            </div>
-            <div>
-              <label for="shadow-filter-year" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Filter Tahun</label>
-              <select id="shadow-filter-year" onchange="onShadowFilterChange()" class="rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs sm:text-sm font-bold text-slate-900 dark:text-white cursor-pointer">
-                <option value="2026">2026</option>
-                <option value="2027">2027</option>
-                <option value="2028">2028</option>
-                <option value="2029">2029</option>
-                <option value="2030">2030</option>
-              </select>
-            </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <label class="text-xs font-bold text-slate-700 dark:text-slate-200">Filter Periode:</label>
+            <select id="shadow-filter-month" onchange="onShadowFilterChange()" class="rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-bold text-slate-900 dark:text-white cursor-pointer"></select>
+            <select id="shadow-filter-year" onchange="onShadowFilterChange()" class="rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-bold text-slate-900 dark:text-white cursor-pointer"></select>
           </div>
-          <div class="text-left sm:text-right">
-            <span id="shadow-month-counter" class="inline-flex items-center px-3 py-1 rounded-full bg-violet-500/15 text-violet-600 dark:text-violet-300 text-xs font-bold">Januari 2026 (0 pos)</span>
-          </div>
+          <span class="text-[11px] font-semibold text-violet-600 dark:text-violet-400">Simulasi kasar (tidak mengubah saldo rekening asli)</span>
         </div>
 
         <!-- Ringkasan Bulan Terpilih -->
@@ -434,14 +405,14 @@
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
               <span class="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-violet-500/20 text-violet-300">SIMULASI KASAR • TIDAK UBAH SALDO ASLI</span>
-              <h3 id="shadow-active-month-title" class="font-display font-bold text-base mt-1.5">Perkiraan Januari 2026</h3>
+              <h3 id="shadow-active-month-title" class="font-display font-bold text-base mt-1.5">Perkiraan Bulan Terpilih</h3>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" onclick="copyFromPrevShadowMonth()" id="btn-copy-prev-shadow" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-violet-200 cursor-pointer">
                 Salin dari Bulan Sebelumnya
               </button>
-              <button type="button" onclick="duplicateCurrentMonthToAll()" id="btn-dup-all-year" class="px-3 py-1.5 rounded-xl bg-violet-600/40 hover:bg-violet-600/60 border border-violet-400/30 text-xs font-semibold text-white cursor-pointer">
-                Terapkan ke 12 Bulan (Tahun 2026)
+              <button type="button" onclick="duplicateCurrentMonthToAll()" class="px-3 py-1.5 rounded-xl bg-violet-600/40 hover:bg-violet-600/60 border border-violet-400/30 text-xs font-semibold text-white cursor-pointer">
+                Terapkan ke Semua Bulan Tahun Ini
               </button>
             </div>
           </div>
@@ -497,7 +468,7 @@
           </div>
           <div class="flex items-center gap-3">
             <button type="button" onclick="clearShadowMonth()" class="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer">Kosongkan Bulan Ini</button>
-            <button type="button" onclick="clearAllShadowYear()" id="btn-clear-shadow-year" class="text-xs font-semibold text-slate-500 hover:underline cursor-pointer">Kosongkan Tahun 2026</button>
+            <button type="button" onclick="clearAllShadowYear()" class="text-xs font-semibold text-slate-500 hover:underline cursor-pointer">Kosongkan Tahun Ini</button>
           </div>
         </div>
 
@@ -523,7 +494,7 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 1: TAMBAH / SCAN SLIP GAJI (AI VISION + MANUAL)                 -->
+  <!-- MODAL 1: TAMBAH / SCAN SLIP GAJI (AI VISION + OCR LOKAL + MANUAL)     -->
   <!-- ===================================================================== -->
   <div id="slip-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 overflow-y-auto">
     <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-6">
@@ -536,14 +507,15 @@
       </div>
 
       <div class="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
+        <!-- Area Upload Foto / Screenshot Slip -->
         <label class="relative block rounded-2xl border-2 border-dashed border-emerald-500/50 bg-emerald-500/5 hover:bg-emerald-500/10 p-4 text-center cursor-pointer transition overflow-hidden">
           <input type="file" id="slip-image-input" accept="image/*" onchange="handleSlipUpload(event)" class="hidden" />
           <div id="slip-upload-placeholder" class="space-y-1.5 py-2">
             <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 flex items-center justify-center mx-auto">
               <i data-lucide="camera" class="w-5 h-5"></i>
             </div>
-            <p class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">Upload Foto / Screenshot Slip Gaji (AI Auto-Catat)</p>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400">Sistem otomatis membaca seluruh rincian pendapatan & potongan lalu memperbarui saldo rekening</p>
+            <p class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">Upload Foto / Screenshot Slip Gaji (AI Auto-Catat & Simpan Drive)</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Otomatis membaca rincian slip gaji & mengunggah foto slip ke Google Drive Anda</p>
           </div>
           <img id="slip-preview-img" src="" alt="Preview Slip" class="hidden max-h-48 mx-auto rounded-xl object-contain" />
           <div id="slip-scanner-overlay" class="hidden absolute inset-0 bg-slate-950/80 flex flex-col items-center justify-center text-white p-4">
@@ -557,8 +529,22 @@
             <input type="checkbox" id="slip-auto-save-toggle" checked class="rounded text-emerald-600 focus:ring-0" />
             <span>Langsung simpan & update saldo otomatis setelah scan</span>
           </label>
-          <span id="slip-ocr-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">Siap Scan</span>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="toggleGeminiKeyBox()" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/25 cursor-pointer">Atur API Key AI</button>
+            <span id="slip-ocr-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">Siap Scan</span>
+          </div>
         </div>
+
+        <div id="gemini-key-box" class="hidden rounded-2xl bg-indigo-500/10 border border-indigo-500/25 p-3 space-y-2">
+          <p class="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+            Opsional: Masukkan <strong>Gemini API Key</strong> (gratis di <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="underline text-indigo-500">aistudio.google.com</a>) untuk akurasi AI tertinggi di GitHub. Tersimpan hanya di browser Anda.
+          </p>
+          <div class="flex items-center gap-2">
+            <input type="password" id="gemini-key-input" placeholder="AIzaSy..." class="flex-1 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs" />
+            <button type="button" onclick="saveUserGeminiKey()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">Simpan Key</button>
+          </div>
+        </div>
+
         <p id="slip-ocr-hint" class="text-[11px] text-slate-500 dark:text-slate-400">Pastikan foto/screenshot slip gaji terlihat jelas.</p>
 
         <form onsubmit="saveSlipForm(event)" class="space-y-4">
@@ -1029,7 +1015,36 @@
   <!-- ===================================================================== -->
   <script>
     const apiKey = "";
+    const USER_GEMINI_KEY_STORAGE = "dompet_keluarga_gemini_api_key";
     const STORAGE_KEY = "dompet_keluarga_pro_v3_state";
+
+    function getActiveGeminiKey() {
+      if (apiKey && apiKey.trim()) return apiKey.trim();
+      try {
+        return (localStorage.getItem(USER_GEMINI_KEY_STORAGE) || "").trim();
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function toggleGeminiKeyBox() {
+      const box = document.getElementById("gemini-key-box");
+      const inp = document.getElementById("gemini-key-input");
+      if (!box) return;
+      box.classList.toggle("hidden");
+      if (inp && !box.classList.contains("hidden")) {
+        inp.value = getActiveGeminiKey();
+      }
+    }
+
+    function saveUserGeminiKey() {
+      const val = (document.getElementById("gemini-key-input")?.value || "").trim();
+      try {
+        localStorage.setItem(USER_GEMINI_KEY_STORAGE, val);
+      } catch (e) {}
+      document.getElementById("gemini-key-box")?.classList.add("hidden");
+      showToast(val ? "Gemini API Key disimpan di browser Anda!" : "API Key dikosongkan (memakai OCR lokal).", "success");
+    }
 
     const DEBT_TYPES = [
       "KPR RUMAH",
@@ -1045,12 +1060,9 @@
     ];
 
     const INCOME_CATEGORIES = ["Gaji Bulanan", "Bonus & Lembur", "Pelunasan Piutang", "Tarik Tabungan", "Lainnya"];
-
-    const MONTH_NAMES = [
-      "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-      "Juli", "Agustus", "September", "Oktober", "November", "Desember"
-    ];
+    const MONTH_NAMES = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
     const SHADOW_YEARS = [2026, 2027, 2028, 2029, 2030];
+    const GSHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwOSZxH36bT1-726EjoemNBnonDvmVgoxFww3GH1KmUlM_BWYKnoTjkW7cC_-vyPVwC/exec";
 
     const DEFAULT_STATE = {
       darkMode: true,
@@ -1059,33 +1071,31 @@
       savings: [],
       debts: [],
       receivables: [],
-      shadowActiveMonth: new Date().getMonth(),
-      shadowActiveYear: SHADOW_YEARS.includes(new Date().getFullYear()) ? new Date().getFullYear() : 2026,
+      shadowSelectedMonth: new Date().getMonth(),
+      shadowSelectedYear: 2026,
       shadowPlans: [],
       gsheetLastSync: ""
     };
 
-    const GSHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwOSZxH36bT1-726EjoemNBnonDvmVgoxFww3GH1KmUlM_BWYKnoTjkW7cC_-vyPVwC/exec";
-
     let state = null;
     let activeTab = "dashboard";
     let activeDebtTypeFilter = "ALL";
+    let lastUploadedSlipImage = { base64: "", mimeType: "image/jpeg" };
     let flowBarChart = null;
     let expenseDonutChart = null;
-    let lastUploadedSlipImage = null;
-    let autoSyncTimer = null;
+    let syncDebounceTimer = null;
 
-    function saveState(triggerCloudSync = true) {
+    function saveState(triggerCloud = true) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {
         console.warn("Gagal menyimpan ke localStorage:", e);
       }
-      if (triggerCloudSync && GSHEET_WEBHOOK_URL) {
-        clearTimeout(autoSyncTimer);
-        autoSyncTimer = setTimeout(() => {
+      if (triggerCloud && GSHEET_WEBHOOK_URL) {
+        clearTimeout(syncDebounceTimer);
+        syncDebounceTimer = setTimeout(() => {
           syncAllToGSheet(true);
-        }, 800);
+        }, 1200);
       }
     }
 
@@ -1098,16 +1108,6 @@
           return;
         }
         const parsed = JSON.parse(raw);
-        const defaultYear = SHADOW_YEARS.includes(new Date().getFullYear()) ? new Date().getFullYear() : 2026;
-        const parsedYear = Number(parsed?.shadowActiveYear);
-        const validYear = SHADOW_YEARS.includes(parsedYear) ? parsedYear : defaultYear;
-        const rawPlans = Array.isArray(parsed?.shadowPlans) ? parsed.shadowPlans : [];
-        const normalizedPlans = rawPlans.map(p => ({
-          ...p,
-          monthIndex: Number.isFinite(Number(p?.monthIndex)) ? Math.max(0, Math.min(11, Number(p.monthIndex))) : 0,
-          year: Number.isFinite(Number(p?.year)) ? Number(p.year) : defaultYear
-        }));
-
         state = {
           ...fallback,
           ...(parsed && typeof parsed === "object" ? parsed : {}),
@@ -1116,384 +1116,18 @@
           savings: Array.isArray(parsed?.savings) ? parsed.savings : [],
           debts: Array.isArray(parsed?.debts) ? parsed.debts : [],
           receivables: Array.isArray(parsed?.receivables) ? parsed.receivables : [],
-          shadowPlans: normalizedPlans,
-          shadowActiveMonth: Number.isFinite(Number(parsed?.shadowActiveMonth))
-            ? Math.max(0, Math.min(11, Number(parsed.shadowActiveMonth)))
+          shadowPlans: Array.isArray(parsed?.shadowPlans) ? parsed.shadowPlans : [],
+          shadowSelectedMonth: Number.isFinite(Number(parsed?.shadowSelectedMonth))
+            ? Math.max(0, Math.min(11, Number(parsed.shadowSelectedMonth)))
             : new Date().getMonth(),
-          shadowActiveYear: validYear
+          shadowSelectedYear: Number.isFinite(Number(parsed?.shadowSelectedYear))
+            ? Number(parsed.shadowSelectedYear)
+            : 2026
         };
       } catch (e) {
-        console.warn("Gagal memuat state dari localStorage, memakai state awal:", e);
+        console.warn("Gagal memuat state dari localStorage:", e);
         state = fallback;
       }
-    }
-
-    // =======================================================================
-    // 7. PENCATATAN BAYANGAN (FILTER DROPDOWN BULAN & TAHUN)
-    // =======================================================================
-    function getShadowFilterState() {
-      const m = Math.max(0, Math.min(11, Number(state.shadowActiveMonth) || 0));
-      const y = SHADOW_YEARS.includes(Number(state.shadowActiveYear)) ? Number(state.shadowActiveYear) : 2026;
-      return { monthIndex: m, year: y };
-    }
-
-    function onShadowFilterChange() {
-      const mEl = document.getElementById("shadow-filter-month");
-      const yEl = document.getElementById("shadow-filter-year");
-      if (mEl) state.shadowActiveMonth = Math.max(0, Math.min(11, Number(mEl.value) || 0));
-      if (yEl) {
-        const yVal = Number(yEl.value);
-        state.shadowActiveYear = SHADOW_YEARS.includes(yVal) ? yVal : 2026;
-      }
-      saveState();
-      renderShadowTab();
-      if (window.lucide) lucide.createIcons();
-    }
-
-    function renderShadowTab() {
-      const { monthIndex: activeIdx, year: activeYear } = getShadowFilterState();
-      const monthName = MONTH_NAMES[activeIdx] || "Januari";
-      const allPlans = state.shadowPlans || [];
-
-      const mEl = document.getElementById("shadow-filter-month");
-      const yEl = document.getElementById("shadow-filter-year");
-      if (mEl) mEl.value = String(activeIdx);
-      if (yEl) yEl.value = String(activeYear);
-
-      // Hitung akumulasi 1 tahun penuh untuk tahun terpilih
-      const yearPlans = allPlans.filter(p => (Number(p.year) || 2026) === activeYear);
-      let yearIn = 0, yearOut = 0;
-      yearPlans.forEach(p => {
-        const amt = Number(p.amount) || 0;
-        if (p.type === "INCOME") yearIn += amt;
-        else yearOut += amt;
-      });
-      const yearNet = yearIn - yearOut;
-
-      const setTxt = (id, txt) => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = txt;
-      };
-      setTxt("shadow-year-in-label", `Total Proyeksi Masuk (Tahun ${activeYear})`);
-      setTxt("shadow-year-out-label", `Total Rencana Keluar (Tahun ${activeYear})`);
-      setTxt("shadow-year-net-label", `Estimasi Akumulasi Sisa Tahun ${activeYear}`);
-      setTxt("shadow-year-in", formatRupiah(yearIn));
-      setTxt("shadow-year-out", formatRupiah(yearOut));
-
-      const yNetEl = document.getElementById("shadow-year-net");
-      if (yNetEl) {
-        yNetEl.textContent = formatRupiah(yearNet);
-        yNetEl.className = `font-display text-lg font-extrabold mt-0.5 ${yearNet >= 0 ? "text-violet-300" : "text-rose-400"}`;
-      }
-
-      const plans = yearPlans.filter(p => (Number(p.monthIndex) || 0) === activeIdx);
-      setTxt("shadow-month-counter", `${monthName} ${activeYear} (${plans.length} pos)`);
-      setTxt("shadow-active-month-title", `Perkiraan ${monthName} ${activeYear}`);
-      setTxt("btn-dup-all-year", `Terapkan ke 12 Bulan (Tahun ${activeYear})`);
-      setTxt("btn-clear-shadow-year", `Kosongkan Tahun ${activeYear}`);
-
-      const copyPrevBtn = document.getElementById("btn-copy-prev-shadow");
-      if (copyPrevBtn) {
-        const hasPrev = !(activeIdx === 0 && activeYear === SHADOW_YEARS[0]);
-        copyPrevBtn.classList.toggle("hidden", !hasPrev);
-      }
-
-      let sumIn = 0, sumOut = 0;
-      const perAcc = {
-        OCBC: { in: 0, out: 0 },
-        BCA: { in: 0, out: 0 },
-        CASH: { in: 0, out: 0 }
-      };
-
-      plans.forEach(p => {
-        const amt = Number(p.amount) || 0;
-        if (p.type === "INCOME") {
-          sumIn += amt;
-          if (perAcc[p.account]) perAcc[p.account].in += amt;
-        } else {
-          sumOut += amt;
-          if (perAcc[p.account]) perAcc[p.account].out += amt;
-        }
-      });
-
-      const net = sumIn - sumOut;
-      setTxt("shadow-sum-in", formatRupiah(sumIn));
-      setTxt("shadow-sum-out", formatRupiah(sumOut));
-      const netEl = document.getElementById("shadow-sum-net");
-      if (netEl) {
-        netEl.textContent = formatRupiah(net);
-        netEl.className = `font-display text-xl sm:text-2xl font-extrabold mt-1 ${net >= 0 ? "text-emerald-400" : "text-rose-400"}`;
-      }
-
-      ["OCBC", "BCA", "CASH"].forEach(acc => {
-        const key = acc.toLowerCase();
-        const aIn = perAcc[acc].in;
-        const aOut = perAcc[acc].out;
-        const aNet = aIn - aOut;
-        setTxt(`sh-${key}-in`, formatRupiah(aIn));
-        setTxt(`sh-${key}-out`, formatRupiah(aOut));
-        const aNetEl = document.getElementById(`sh-${key}-net`);
-        if (aNetEl) {
-          aNetEl.textContent = formatRupiah(aNet);
-          aNetEl.className = aNet >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400";
-        }
-      });
-
-      const tbody = document.getElementById("shadow-table-body");
-      if (tbody) {
-        tbody.innerHTML = plans.length ? plans.map(p => {
-          const isInc = p.type === "INCOME";
-          const badge = isInc
-            ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">PERKIRAAN MASUK</span>`
-            : `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/15 text-rose-700 dark:text-rose-300">RENCANA KELUAR</span>`;
-          const amtCls = isInc ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400";
-          const sign = isInc ? "+" : "-";
-
-          return `
-            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/60 transition">
-              <td class="py-3 px-4 whitespace-nowrap">${badge}</td>
-              <td class="py-3 px-4 font-bold">${p.name}</td>
-              <td class="py-3 px-4 text-xs font-semibold whitespace-nowrap">${accountName(p.account)}</td>
-              <td class="py-3 px-4 text-right font-display font-extrabold whitespace-nowrap ${amtCls}">${sign}${formatRupiah(p.amount)}</td>
-              <td class="py-3 px-4 text-center whitespace-nowrap space-x-1">
-                <button type="button" onclick="realizeShadowItem('${p.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold cursor-pointer" title="Jadikan transaksi asli di Buku Kas">Realisasikan</button>
-                <button type="button" onclick="openShadowModal('${p.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-violet-500 cursor-pointer" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-                <button type="button" onclick="deleteShadowItem('${p.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 cursor-pointer" title="Hapus"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-              </td>
-            </tr>
-          `;
-        }).join("") : `<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">Belum ada pencatatan bayangan untuk <strong>${monthName} ${activeYear}</strong>. Klik "+ Tambah Rencana" untuk mulai mengisi estimasi.</td></tr>`;
-      }
-    }
-
-    function openShadowModal(editId = null) {
-      const { monthIndex: activeIdx, year: activeYear } = getShadowFilterState();
-      const monthName = MONTH_NAMES[activeIdx] || "Januari";
-      document.getElementById("sh-edit-id").value = editId || "";
-      const repeatBox = document.getElementById("sh-repeat-box");
-      const repeatChk = document.getElementById("sh-repeat-12m");
-      const repeatLbl = document.getElementById("sh-repeat-label");
-      if (repeatLbl) repeatLbl.textContent = `Otomatis masukkan ke semua bulan (Januari - Desember) di tahun ${activeYear}`;
-
-      if (editId) {
-        const item = (state.shadowPlans || []).find(x => x.id === editId);
-        if (item) {
-          document.getElementById("sh-modal-title").textContent = `Edit Bayangan (${monthName} ${activeYear})`;
-          setShadowType(item.type);
-          document.getElementById("sh-name").value = item.name;
-          document.getElementById("sh-amount").value = item.amount;
-          document.getElementById("sh-account").value = item.account;
-          if (repeatBox) repeatBox.classList.add("hidden");
-        }
-      } else {
-        document.getElementById("sh-modal-title").textContent = `Tambah Bayangan (${monthName} ${activeYear})`;
-        setShadowType("INCOME");
-        document.getElementById("sh-name").value = "";
-        document.getElementById("sh-amount").value = "";
-        document.getElementById("sh-account").value = "OCBC";
-        if (repeatBox) repeatBox.classList.remove("hidden");
-        if (repeatChk) repeatChk.checked = false;
-      }
-      const modal = document.getElementById("shadow-modal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    }
-
-    function setShadowType(type) {
-      document.getElementById("sh-type").value = type;
-      const btnIn = document.getElementById("sh-tab-INCOME");
-      const btnOut = document.getElementById("sh-tab-EXPENSE");
-      const nameLbl = document.getElementById("sh-name-label");
-      const nameInp = document.getElementById("sh-name");
-      const accLbl = document.getElementById("sh-acc-label");
-
-      if (type === "INCOME") {
-        btnIn.className = "py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white cursor-pointer";
-        btnOut.className = "py-2 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer";
-        nameLbl.textContent = "Nama Perkiraan Pemasukan (Sebelum Slip)";
-        nameInp.placeholder = "Contoh: Estimasi Gaji Suami / Gaji Istri";
-        accLbl.textContent = "Masuk Ke Rekening Siapa";
-      } else {
-        btnIn.className = "py-2 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer";
-        btnOut.className = "py-2 rounded-lg text-xs font-bold bg-rose-600 text-white cursor-pointer";
-        nameLbl.textContent = "Nama Rencana Pengeluaran / Cicilan";
-        nameInp.placeholder = "Contoh: Belanja Bulanan / Cicilan KPR";
-        accLbl.textContent = "Dari Rekening Siapa";
-      }
-    }
-
-    function saveShadowForm(e) {
-      e.preventDefault();
-      const editId = document.getElementById("sh-edit-id").value;
-      const type = document.getElementById("sh-type").value;
-      const name = document.getElementById("sh-name").value.trim();
-      const amount = Number(document.getElementById("sh-amount").value) || 0;
-      const account = document.getElementById("sh-account").value;
-      const repeat12m = document.getElementById("sh-repeat-12m")?.checked ?? false;
-      const { monthIndex: activeIdx, year: activeYear } = getShadowFilterState();
-
-      if (!name || amount <= 0) return;
-
-      if (!Array.isArray(state.shadowPlans)) state.shadowPlans = [];
-      if (editId) {
-        state.shadowPlans = state.shadowPlans.map(x => x.id === editId ? { ...x, type, name, amount, account } : x);
-        showToast("Catatan bayangan diperbarui.", "success");
-      } else if (repeat12m) {
-        for (let m = 0; m < 12; m++) {
-          state.shadowPlans.unshift({
-            id: `sh-${Date.now()}-${m}`,
-            monthIndex: m,
-            year: activeYear,
-            type,
-            name,
-            amount,
-            account
-          });
-        }
-        showToast(`"${name}" ditambahkan ke seluruh bulan tahun ${activeYear}!`, "success");
-      } else {
-        state.shadowPlans.unshift({
-          id: `sh-${Date.now()}`,
-          monthIndex: activeIdx,
-          year: activeYear,
-          type,
-          name,
-          amount,
-          account
-        });
-        showToast("Catatan bayangan ditambahkan (saldo asli tetap aman).", "success");
-      }
-
-      saveState();
-      closeModal("shadow-modal");
-      renderAll();
-    }
-
-    function copyFromPrevShadowMonth() {
-      const { monthIndex: activeIdx, year: activeYear } = getShadowFilterState();
-      let prevMonth = activeIdx - 1;
-      let prevYear = activeYear;
-      if (prevMonth < 0) {
-        prevMonth = 11;
-        prevYear = activeYear - 1;
-      }
-      const prevItems = (state.shadowPlans || []).filter(p => (Number(p.monthIndex) || 0) === prevMonth && (Number(p.year) || 2026) === prevYear);
-      if (prevItems.length === 0) {
-        showToast(`Catatan ${MONTH_NAMES[prevMonth]} ${prevYear} masih kosong.`, "info");
-        return;
-      }
-      prevItems.forEach((item, i) => {
-        state.shadowPlans.push({
-          id: `sh-cp-${Date.now()}-${i}`,
-          monthIndex: activeIdx,
-          year: activeYear,
-          type: item.type,
-          name: item.name,
-          amount: item.amount,
-          account: item.account
-        });
-      });
-      saveState();
-      renderAll();
-      showToast(`${prevItems.length} item disalin dari ${MONTH_NAMES[prevMonth]} ${prevYear}!`, "success");
-    }
-
-    function duplicateCurrentMonthToAll() {
-      const { monthIndex: activeIdx, year: activeYear } = getShadowFilterState();
-      const curItems = (state.shadowPlans || []).filter(p => (Number(p.monthIndex) || 0) === activeIdx && (Number(p.year) || 2026) === activeYear);
-      if (curItems.length === 0) {
-        showToast("Isi minimal 1 item di bulan ini terlebih dahulu.", "info");
-        return;
-      }
-      const otherYearsPlans = (state.shadowPlans || []).filter(p => (Number(p.year) || 2026) !== activeYear);
-      const newYearPlans = [];
-      for (let m = 0; m < 12; m++) {
-        curItems.forEach((item, i) => {
-          newYearPlans.push({
-            id: `sh-y${activeYear}-m${m}-${Date.now()}-${i}`,
-            monthIndex: m,
-            year: activeYear,
-            type: item.type,
-            name: item.name,
-            amount: item.amount,
-            account: item.account
-          });
-        });
-      }
-      state.shadowPlans = [...otherYearsPlans, ...newYearPlans];
-      saveState();
-      renderAll();
-      showToast(`Pola rencana bulan ini berhasil diterapkan ke seluruh 12 bulan tahun ${activeYear}!`, "success");
-    }
-
-    function importDebtsToShadow() {
-      if (!state.debts || state.debts.length === 0) {
-        showToast("Belum ada data hutang aktif untuk ditarik.", "info");
-        return;
-      }
-      const { monthIndex: activeIdx, year: activeYear } = getShadowFilterState();
-      if (!Array.isArray(state.shadowPlans)) state.shadowPlans = [];
-      let added = 0;
-      state.debts.forEach((d, idx) => {
-        const amt = Number(d.monthly) || 0;
-        if (amt > 0) {
-          state.shadowPlans.push({
-            id: `sh-debt-${Date.now()}-${idx}`,
-            monthIndex: activeIdx,
-            year: activeYear,
-            type: "EXPENSE",
-            name: `Cicilan ${d.type}`,
-            amount: amt,
-            account: "OCBC"
-          });
-          added++;
-        }
-      });
-      saveState();
-      renderAll();
-      showToast(`${added} cicilan hutang aktif dimasukkan ke ${MONTH_NAMES[activeIdx]} ${activeYear}!`, "success");
-    }
-
-    function realizeShadowItem(id) {
-      const item = (state.shadowPlans || []).find(x => x.id === id);
-      if (!item) return;
-      const mLabel = `${MONTH_NAMES[Number(item.monthIndex) || 0]} ${Number(item.year) || 2026}`;
-      state.transactions.unshift({
-        id: `tx-sh-${Date.now()}`,
-        date: new Date().toISOString().slice(0, 10),
-        type: item.type,
-        account: item.account,
-        category: item.type === "INCOME" ? "Gaji Bulanan" : item.name,
-        amount: item.amount,
-        note: `${item.name} (${mLabel})`
-      });
-      state.shadowPlans = state.shadowPlans.filter(x => x.id !== id);
-      saveState();
-      renderAll();
-      showToast(`"${item.name}" (${formatRupiah(item.amount)}) resmi masuk ke Buku Kas & update saldo!`, "success");
-    }
-
-    function deleteShadowItem(id) {
-      state.shadowPlans = (state.shadowPlans || []).filter(x => x.id !== id);
-      saveState();
-      renderAll();
-      showToast("Item bayangan dihapus.", "info");
-    }
-
-    function clearShadowMonth() {
-      const { monthIndex: activeIdx, year: activeYear } = getShadowFilterState();
-      state.shadowPlans = (state.shadowPlans || []).filter(p => !((Number(p.monthIndex) || 0) === activeIdx && (Number(p.year) || 2026) === activeYear));
-      saveState();
-      renderAll();
-      showToast(`Catatan bayangan ${MONTH_NAMES[activeIdx]} ${activeYear} dikosongkan.`, "info");
-    }
-
-    function clearAllShadowYear() {
-      const { year: activeYear } = getShadowFilterState();
-      state.shadowPlans = (state.shadowPlans || []).filter(p => (Number(p.year) || 2026) !== activeYear);
-      saveState();
-      renderAll();
-      showToast(`Seluruh catatan bayangan tahun ${activeYear} dikosongkan.`, "info");
     }
 
     function formatRupiah(num) {
@@ -1528,7 +1162,7 @@
     function toggleTheme() {
       if (!state) return;
       state.darkMode = !state.darkMode;
-      saveState();
+      saveState(false);
       applyTheme();
     }
 
@@ -1636,9 +1270,6 @@
       if (window.lucide) lucide.createIcons();
     }
 
-    // =======================================================================
-    // 1. DASHBOARD OVERVIEW & GRAFIK
-    // =======================================================================
     function renderDashboardTab() {
       const bal = computeAccountBalances();
       const totalSavings = (state.savings || []).reduce((acc, g) => acc + (Number(g.current) || 0), 0);
@@ -1766,9 +1397,6 @@
       });
     }
 
-    // =======================================================================
-    // 2. SLIP GAJI & AI OCR AUTO-SCAN
-    // =======================================================================
     function parseCleanAmount(val) {
       if (typeof val === "number") return Math.round(val);
       if (!val) return 0;
@@ -1788,7 +1416,7 @@
     }
 
     function openSlipModal(editId = null) {
-      lastUploadedSlipImage = null;
+      lastUploadedSlipImage = { base64: "", mimeType: "image/jpeg" };
       document.getElementById("slip-edit-id").value = editId || "";
       document.getElementById("slip-image-input").value = "";
       document.getElementById("slip-preview-img").classList.add("hidden");
@@ -1865,8 +1493,6 @@
     }
 
     function collectSlipFormData() {
-      const editId = document.getElementById("slip-edit-id").value;
-      const existing = editId ? (state.slips || []).find(s => s.id === editId) : null;
       const incomes = [];
       document.querySelectorAll("#slip-income-rows .slip-item-row").forEach(row => {
         const name = row.querySelector(".slip-item-name")?.value.trim();
@@ -1884,6 +1510,8 @@
       const gross = incomes.reduce((a, b) => a + b.amount, 0);
       const totalDeductions = deductions.reduce((a, b) => a + b.amount, 0);
       const thp = Math.max(0, gross - totalDeductions);
+      const editId = document.getElementById("slip-edit-id").value;
+      const existing = editId ? (state.slips || []).find(x => x.id === editId) : null;
 
       return {
         id: editId || `slip-${Date.now()}`,
@@ -1899,8 +1527,8 @@
         totalDeductions,
         thp,
         driveImageUrl: existing?.driveImageUrl || "",
-        pendingImageBase64: lastUploadedSlipImage?.base64 || existing?.pendingImageBase64 || "",
-        pendingImageMime: lastUploadedSlipImage?.mimeType || existing?.pendingImageMime || ""
+        pendingImageBase64: lastUploadedSlipImage.base64 || existing?.pendingImageBase64 || "",
+        pendingImageMime: lastUploadedSlipImage.mimeType || existing?.pendingImageMime || "image/jpeg"
       };
     }
 
@@ -1950,6 +1578,68 @@
       showToast(`Slip gaji ${slipObj.name} (${slipObj.period}) tersimpan ke ${accountName(slipObj.account)}!`, "success");
     }
 
+    function parseSlipTextLocally(rawText) {
+      const text = String(rawText || "");
+      const upper = text.toUpperCase();
+      const isIstri = upper.includes("RAJA EMAS") || upper.includes("KIKI") || upper.includes("BCA");
+      const member = isIstri ? "ISTRI" : "SUAMI";
+      const account = isIstri ? "BCA" : "OCBC";
+      const name = isIstri ? "Kiki Putriani" : "Moh. Khaerul Mustajab";
+      const company = isIstri ? "PT. RAJA EMAS INDONESIA" : "PT. PANASONIC INDUSTRIAL COMPONENTS INDONESIA";
+
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const incomes = [];
+      const deductions = [];
+      let detectedThp = 0;
+
+      const dedKeywords = ["POTONGAN", "BPJS", "PPH", "PAJAK", "KOPERASI", "PINJAMAN", "ABSEN", "TERLAMBAT", "JHT", "JP", "KES"];
+      const skipKeywords = ["TOTAL", "JUMLAH", "TAKE HOME", "THP", "GAJI BERSIH", "TRANSFER", "BRUTO", "GROSS", "NETTO"];
+
+      lines.forEach(line => {
+        const uLine = line.toUpperCase();
+        const matches = line.match(/\d{1,3}(?:[.,]\d{3})+|\d{5,9}/g);
+        if (!matches) return;
+        const amt = parseCleanAmount(matches[matches.length - 1]);
+        if (amt < 10000 || amt > 500000000) return;
+
+        let label = line.replace(/\d{1,3}(?:[.,]\d{3})+|\d{5,9}/g, "").replace(/[:=|\-Rp\.]+/gi, " ").trim();
+        if (!label || label.length < 3) label = "Komponen Slip";
+
+        if (uLine.includes("TAKE HOME") || uLine.includes("THP") || uLine.includes("GAJI BERSIH") || uLine.includes("TRANSFER") || uLine.includes("NET")) {
+          detectedThp = amt;
+          return;
+        }
+        if (skipKeywords.some(k => uLine.includes(k))) return;
+
+        if (dedKeywords.some(k => uLine.includes(k))) {
+          deductions.push({ name: label, amount: amt });
+        } else {
+          incomes.push({ name: label, amount: amt });
+        }
+      });
+
+      if (incomes.length === 0 && detectedThp > 0) {
+        incomes.push({ name: "Gaji Bersih (Hasil OCR)", amount: detectedThp });
+      }
+      const sumInc = incomes.reduce((a, b) => a + b.amount, 0);
+      const sumDed = deductions.reduce((a, b) => a + b.amount, 0);
+      const thp = detectedThp || Math.max(0, sumInc - sumDed);
+
+      return {
+        member,
+        account,
+        name,
+        company,
+        period: `${MONTH_NAMES[new Date().getMonth()]} ${new Date().getFullYear()}`,
+        ref: "",
+        incomes,
+        deductions,
+        gross: sumInc || thp,
+        totalDeductions: sumDed,
+        thp
+      };
+    }
+
     async function handleSlipUpload(event) {
       const file = event.target.files?.[0];
       if (!file) return;
@@ -1974,10 +1664,14 @@
         overlay.classList.remove("hidden");
         overlay.classList.add("flex");
         statusEl.textContent = "Membaca seluruh komponen pendapatan & potongan slip...";
-        badgeEl.textContent = "Memindai AI...";
+        badgeEl.textContent = "Memindai...";
 
         try {
-          const prompt = `Ekstrak seluruh data slip gaji Indonesia dari gambar ini dengan sangat teliti.
+          let extracted = null;
+          const activeKey = getActiveGeminiKey();
+
+          if (activeKey) {
+            const prompt = `Ekstrak seluruh data slip gaji Indonesia dari gambar ini dengan sangat teliti.
 Kembalikan HANYA JSON murni (tanpa markdown code block) dengan struktur:
 {
   "member": "SUAMI" atau "ISTRI",
@@ -1998,85 +1692,104 @@ Catatan:
 - Masukkan setiap baris komponen pendapatan dan potongan secara lengkap (jangan ringkas menjadi 1 baris jika ada banyak item).
 - Angka rupiah harus bilangan bulat tanpa titik pemisah ribuan.`;
 
-          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-          const payload = {
-            contents: [{
-              role: "user",
-              parts: [
-                { text: prompt },
-                { inlineData: { mimeType, data: base64Data } }
-              ]
-            }]
-          };
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(activeKey)}`;
+            const payload = {
+              contents: [{
+                role: "user",
+                parts: [
+                  { text: prompt },
+                  { inlineData: { mimeType, data: base64Data } }
+                ]
+              }]
+            };
 
-          const resp = await fetch(apiUrl, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          });
-          const result = await resp.json();
-          const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-          const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-          if (!jsonMatch) throw new Error("Format respons AI tidak terbaca");
+            const resp = await fetch(apiUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload)
+            });
+            const result = await resp.json();
+            const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+            const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+            if (jsonMatch) {
+              const parsed = JSON.parse(jsonMatch[0]);
+              const incomes = normalizeSlipItems(parsed.incomes);
+              const deductions = normalizeSlipItems(parsed.deductions);
+              const member = parsed.member === "ISTRI" ? "ISTRI" : "SUAMI";
+              const account = parsed.account === "BCA" ? "BCA" : (member === "ISTRI" ? "BCA" : "OCBC");
+              const sumInc = incomes.reduce((a, b) => a + b.amount, 0);
+              const sumDed = deductions.reduce((a, b) => a + b.amount, 0);
+              const gross = parseCleanAmount(parsed.gross) || sumInc;
+              const totalDeductions = parseCleanAmount(parsed.totalDeductions) || sumDed;
+              const thp = parseCleanAmount(parsed.thp) || Math.max(0, gross - totalDeductions);
 
-          const parsed = JSON.parse(jsonMatch[0]);
-          const incomes = normalizeSlipItems(parsed.incomes);
-          const deductions = normalizeSlipItems(parsed.deductions);
+              extracted = {
+                member,
+                account,
+                name: String(parsed.name || (member === "ISTRI" ? "Kiki Putriani" : "Moh. Khaerul Mustajab")).trim(),
+                company: String(parsed.company || (member === "ISTRI" ? "PT. RAJA EMAS INDONESIA" : "PT. PANASONIC INDUSTRIAL COMPONENTS INDONESIA")).trim(),
+                period: String(parsed.period || "Periode Gaji").trim(),
+                ref: String(parsed.ref || "").trim(),
+                incomes: incomes.length ? incomes : [{ name: "Gaji / Pendapatan", amount: gross || thp }],
+                deductions,
+                gross: gross || sumInc,
+                totalDeductions: totalDeductions || sumDed,
+                thp
+              };
+            }
+          }
 
-          const member = parsed.member === "ISTRI" ? "ISTRI" : "SUAMI";
-          const account = parsed.account === "BCA" ? "BCA" : (member === "ISTRI" ? "BCA" : "OCBC");
-          const name = String(parsed.name || (member === "ISTRI" ? "Kiki Putriani" : "Moh. Khaerul Mustajab")).trim();
-          const company = String(parsed.company || (member === "ISTRI" ? "PT. RAJA EMAS INDONESIA" : "PT. PANASONIC INDUSTRIAL COMPONENTS INDONESIA")).trim();
-          const period = String(parsed.period || "Periode Gaji").trim();
-          const ref = String(parsed.ref || "").trim();
+          if (!extracted && window.Tesseract) {
+            statusEl.textContent = "Memindai teks slip gaji secara lokal (OCR Browser)...";
+            const ocrRes = await Tesseract.recognize(dataUrl, "ind+eng");
+            extracted = parseSlipTextLocally(ocrRes?.data?.text || "");
+          }
 
-          const sumInc = incomes.reduce((a, b) => a + b.amount, 0);
-          const sumDed = deductions.reduce((a, b) => a + b.amount, 0);
-          const gross = parseCleanAmount(parsed.gross) || sumInc;
-          const totalDeductions = parseCleanAmount(parsed.totalDeductions) || sumDed;
-          const thp = parseCleanAmount(parsed.thp) || Math.max(0, gross - totalDeductions);
+          if (!extracted) throw new Error("OCR tidak menghasilkan data");
 
-          document.getElementById("slip-member").value = member;
-          document.getElementById("slip-account").value = account;
-          document.getElementById("slip-name").value = name;
-          document.getElementById("slip-company").value = company;
-          document.getElementById("slip-period").value = period;
-          document.getElementById("slip-ref").value = ref;
-          renderSlipRows("income", incomes.length ? incomes : [{ name: "Gaji / Pendapatan", amount: gross || thp }]);
-          renderSlipRows("deduction", deductions);
+          document.getElementById("slip-member").value = extracted.member;
+          document.getElementById("slip-account").value = extracted.account;
+          document.getElementById("slip-name").value = extracted.name;
+          document.getElementById("slip-company").value = extracted.company;
+          document.getElementById("slip-period").value = extracted.period;
+          document.getElementById("slip-ref").value = extracted.ref;
+          renderSlipRows("income", extracted.incomes.length ? extracted.incomes : [{ name: "Gaji Pokok", amount: 0 }]);
+          renderSlipRows("deduction", extracted.deductions);
           recalcSlipForm();
 
-          badgeEl.textContent = "Berhasil Dibaca AI";
-          hintEl.textContent = `Terbaca ${incomes.length} komponen pendapatan & ${deductions.length} komponen potongan (THP ${formatRupiah(thp)}).`;
-
           const autoSave = document.getElementById("slip-auto-save-toggle")?.checked ?? true;
-          if (autoSave) {
+          if (autoSave && extracted.thp > 0) {
+            badgeEl.textContent = activeKey ? "Berhasil Dibaca AI" : "Berhasil Dibaca OCR";
             const slipObj = {
               id: `slip-${Date.now()}`,
-              member,
-              account,
-              name,
-              company,
-              period,
-              ref,
-              incomes: incomes.length ? incomes : [{ name: "Gaji / Pendapatan", amount: gross || thp }],
-              deductions,
-              gross: gross || sumInc,
-              totalDeductions: totalDeductions || sumDed,
-              thp,
+              member: extracted.member,
+              account: extracted.account,
+              name: extracted.name,
+              company: extracted.company,
+              period: extracted.period,
+              ref: extracted.ref,
+              incomes: extracted.incomes,
+              deductions: extracted.deductions,
+              gross: extracted.gross,
+              totalDeductions: extracted.totalDeductions,
+              thp: extracted.thp,
               driveImageUrl: "",
               pendingImageBase64: base64Data,
               pendingImageMime: mimeType
             };
             persistSlipObject(slipObj, false);
             closeModal("slip-modal");
-            showToast(`Slip gaji ${name} (${period}) otomatis dicatat ke ${accountName(account)} sebesar ${formatRupiah(thp)}!`, "success");
+            showToast(`Slip gaji ${extracted.name} (${extracted.period}) otomatis dicatat ke ${accountName(extracted.account)} sebesar ${formatRupiah(extracted.thp)}!`, "success");
+          } else {
+            badgeEl.textContent = "Silakan Cek Angka";
+            hintEl.textContent = "Foto slip sudah siap di-upload ke Google Drive. Silakan lengkapi nominal di bawah lalu klik Simpan Slip Gaji.";
+            showToast("Silakan periksa/lengkapi nominal slip lalu klik Simpan Slip Gaji.", "info");
           }
         } catch (err) {
           console.error(err);
-          badgeEl.textContent = "Perlu Cek Manual";
-          hintEl.textContent = "Gagal membaca otomatis penuh. Silakan periksa atau isi komponen slip secara manual lalu klik Simpan Slip Gaji.";
-          showToast("Pemindaian otomatis terkendala, silakan lengkapi/simpan manual.", "error");
+          badgeEl.textContent = "Isi Nominal Manual";
+          hintEl.textContent = "Foto slip tetap akan tersimpan ke Google Drive saat Anda klik Simpan Slip Gaji di bawah.";
+          showToast("Silakan isi nominal slip di form bawah lalu klik Simpan.", "info");
         } finally {
           overlay.classList.add("hidden");
           overlay.classList.remove("flex");
@@ -2739,6 +2452,461 @@ Catatan:
       `;
     }
 
+    // =======================================================================
+    // 7. PENCATATAN BAYANGAN (FILTER DROPDOWN BULAN & TAHUN)
+    // =======================================================================
+    function getShadowFilterState() {
+      const mSel = document.getElementById("shadow-filter-month");
+      const ySel = document.getElementById("shadow-filter-year");
+      const month = mSel && mSel.value !== ""
+        ? Math.max(0, Math.min(11, Number(mSel.value) || 0))
+        : Math.max(0, Math.min(11, Number(state?.shadowSelectedMonth) || 0));
+      const year = ySel && ySel.value !== ""
+        ? Number(ySel.value)
+        : Number(state?.shadowSelectedYear) || 2026;
+      return { month, year };
+    }
+
+    function onShadowFilterChange() {
+      const { month, year } = getShadowFilterState();
+      state.shadowSelectedMonth = month;
+      state.shadowSelectedYear = year;
+      saveState();
+      renderShadowTab();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderShadowTab() {
+      const mSel = document.getElementById("shadow-filter-month");
+      const ySel = document.getElementById("shadow-filter-year");
+      const activeMonth = Math.max(0, Math.min(11, Number(state.shadowSelectedMonth) || 0));
+      const activeYear = Number(state.shadowSelectedYear) || 2026;
+
+      if (mSel && mSel.options.length === 0) {
+        mSel.innerHTML = MONTH_NAMES.map((name, idx) => `<option value="${idx}">${name}</option>`).join("");
+      }
+      if (ySel && ySel.options.length === 0) {
+        ySel.innerHTML = SHADOW_YEARS.map(yr => `<option value="${yr}">${yr}</option>`).join("");
+      }
+      if (mSel) mSel.value = String(activeMonth);
+      if (ySel) ySel.value = String(activeYear);
+
+      const allPlans = state.shadowPlans || [];
+      const yearPlans = allPlans.filter(p => (Number(p.year) || 2026) === activeYear);
+
+      let yearIn = 0, yearOut = 0;
+      yearPlans.forEach(p => {
+        const amt = Number(p.amount) || 0;
+        if (p.type === "INCOME") yearIn += amt;
+        else yearOut += amt;
+      });
+      const yearNet = yearIn - yearOut;
+      const yInEl = document.getElementById("shadow-year-in");
+      const yOutEl = document.getElementById("shadow-year-out");
+      const yNetEl = document.getElementById("shadow-year-net");
+      if (yInEl) yInEl.textContent = formatRupiah(yearIn);
+      if (yOutEl) yOutEl.textContent = formatRupiah(yearOut);
+      if (yNetEl) {
+        yNetEl.textContent = formatRupiah(yearNet);
+        yNetEl.className = `font-display text-lg font-extrabold mt-0.5 ${yearNet >= 0 ? "text-violet-300" : "text-rose-400"}`;
+      }
+
+      const monthName = MONTH_NAMES[activeMonth] || "Bulan";
+      const titleEl = document.getElementById("shadow-active-month-title");
+      if (titleEl) titleEl.textContent = `Perkiraan ${monthName} ${activeYear} (Sebelum Slip Gaji)`;
+
+      const plans = allPlans.filter(p => (Number(p.monthIndex) || 0) === activeMonth && (Number(p.year) || 2026) === activeYear);
+      let sumIn = 0, sumOut = 0;
+      const perAcc = {
+        OCBC: { in: 0, out: 0 },
+        BCA: { in: 0, out: 0 },
+        CASH: { in: 0, out: 0 }
+      };
+
+      plans.forEach(p => {
+        const amt = Number(p.amount) || 0;
+        if (p.type === "INCOME") {
+          sumIn += amt;
+          if (perAcc[p.account]) perAcc[p.account].in += amt;
+        } else {
+          sumOut += amt;
+          if (perAcc[p.account]) perAcc[p.account].out += amt;
+        }
+      });
+
+      const net = sumIn - sumOut;
+      const sInEl = document.getElementById("shadow-sum-in");
+      const sOutEl = document.getElementById("shadow-sum-out");
+      const netEl = document.getElementById("shadow-sum-net");
+      if (sInEl) sInEl.textContent = formatRupiah(sumIn);
+      if (sOutEl) sOutEl.textContent = formatRupiah(sumOut);
+      if (netEl) {
+        netEl.textContent = formatRupiah(net);
+        netEl.className = `font-display text-xl sm:text-2xl font-extrabold mt-1 ${net >= 0 ? "text-emerald-400" : "text-rose-400"}`;
+      }
+
+      ["OCBC", "BCA", "CASH"].forEach(acc => {
+        const key = acc.toLowerCase();
+        const aIn = perAcc[acc].in;
+        const aOut = perAcc[acc].out;
+        const aNet = aIn - aOut;
+        const elIn = document.getElementById(`sh-${key}-in`);
+        const elOut = document.getElementById(`sh-${key}-out`);
+        const aNetEl = document.getElementById(`sh-${key}-net`);
+        if (elIn) elIn.textContent = formatRupiah(aIn);
+        if (elOut) elOut.textContent = formatRupiah(aOut);
+        if (aNetEl) {
+          aNetEl.textContent = formatRupiah(aNet);
+          aNetEl.className = aNet >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400";
+        }
+      });
+
+      const tbody = document.getElementById("shadow-table-body");
+      if (tbody) {
+        tbody.innerHTML = plans.length ? plans.map(p => {
+          const isInc = p.type === "INCOME";
+          const badge = isInc
+            ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">PERKIRAAN MASUK</span>`
+            : `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/15 text-rose-700 dark:text-rose-300">RENCANA KELUAR</span>`;
+          const amtCls = isInc ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400";
+          const sign = isInc ? "+" : "-";
+
+          return `
+            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/60 transition">
+              <td class="py-3 px-4 whitespace-nowrap">${badge}</td>
+              <td class="py-3 px-4 font-bold">${p.name}</td>
+              <td class="py-3 px-4 text-xs font-semibold whitespace-nowrap">${accountName(p.account)}</td>
+              <td class="py-3 px-4 text-right font-display font-extrabold whitespace-nowrap ${amtCls}">${sign}${formatRupiah(p.amount)}</td>
+              <td class="py-3 px-4 text-center whitespace-nowrap space-x-1">
+                <button type="button" onclick="realizeShadowItem('${p.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold cursor-pointer" title="Jadikan transaksi asli di Buku Kas">Realisasikan</button>
+                <button type="button" onclick="openShadowModal('${p.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-violet-500 cursor-pointer" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                <button type="button" onclick="deleteShadowItem('${p.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 cursor-pointer" title="Hapus"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              </td>
+            </tr>
+          `;
+        }).join("") : `<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">Belum ada pencatatan bayangan untuk <strong>${monthName} ${activeYear}</strong>. Klik "+ Tambah Rencana" untuk mulai mengisi estimasi.</td></tr>`;
+      }
+    }
+
+    function openShadowModal(editId = null) {
+      const { month, year } = getShadowFilterState();
+      const label = `${MONTH_NAMES[month]} ${year}`;
+      document.getElementById("sh-edit-id").value = editId || "";
+      const repeatBox = document.getElementById("sh-repeat-box");
+      const repeatChk = document.getElementById("sh-repeat-12m");
+      const repeatLbl = document.getElementById("sh-repeat-label");
+      if (repeatLbl) repeatLbl.textContent = `Otomatis masukkan ke semua bulan (Januari - Desember) di tahun ${year}`;
+
+      if (editId) {
+        const item = (state.shadowPlans || []).find(x => x.id === editId);
+        if (item) {
+          document.getElementById("sh-modal-title").textContent = `Edit Bayangan (${label})`;
+          setShadowType(item.type);
+          document.getElementById("sh-name").value = item.name;
+          document.getElementById("sh-amount").value = item.amount;
+          document.getElementById("sh-account").value = item.account;
+          if (repeatBox) repeatBox.classList.add("hidden");
+        }
+      } else {
+        document.getElementById("sh-modal-title").textContent = `Tambah Bayangan (${label})`;
+        setShadowType("INCOME");
+        document.getElementById("sh-name").value = "";
+        document.getElementById("sh-amount").value = "";
+        document.getElementById("sh-account").value = "OCBC";
+        if (repeatBox) repeatBox.classList.remove("hidden");
+        if (repeatChk) repeatChk.checked = false;
+      }
+      const modal = document.getElementById("shadow-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function setShadowType(type) {
+      document.getElementById("sh-type").value = type;
+      const btnIn = document.getElementById("sh-tab-INCOME");
+      const btnOut = document.getElementById("sh-tab-EXPENSE");
+      const nameLbl = document.getElementById("sh-name-label");
+      const nameInp = document.getElementById("sh-name");
+      const accLbl = document.getElementById("sh-acc-label");
+
+      if (type === "INCOME") {
+        btnIn.className = "py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white cursor-pointer";
+        btnOut.className = "py-2 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer";
+        nameLbl.textContent = "Nama Perkiraan Pemasukan (Sebelum Slip)";
+        nameInp.placeholder = "Contoh: Estimasi Gaji Suami / Gaji Istri";
+        accLbl.textContent = "Masuk Ke Rekening Siapa";
+      } else {
+        btnIn.className = "py-2 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer";
+        btnOut.className = "py-2 rounded-lg text-xs font-bold bg-rose-600 text-white cursor-pointer";
+        nameLbl.textContent = "Nama Rencana Pengeluaran / Cicilan";
+        nameInp.placeholder = "Contoh: Belanja Bulanan / Cicilan KPR";
+        accLbl.textContent = "Dari Rekening Siapa";
+      }
+    }
+
+    function saveShadowForm(e) {
+      e.preventDefault();
+      const editId = document.getElementById("sh-edit-id").value;
+      const type = document.getElementById("sh-type").value;
+      const name = document.getElementById("sh-name").value.trim();
+      const amount = parseCleanAmount(document.getElementById("sh-amount").value);
+      const account = document.getElementById("sh-account").value;
+      const repeat12m = document.getElementById("sh-repeat-12m")?.checked ?? false;
+      const { month, year } = getShadowFilterState();
+
+      if (!name || amount <= 0) return;
+
+      if (!Array.isArray(state.shadowPlans)) state.shadowPlans = [];
+      if (editId) {
+        state.shadowPlans = state.shadowPlans.map(x => x.id === editId ? { ...x, type, name, amount, account } : x);
+        showToast("Catatan bayangan diperbarui.", "success");
+      } else if (repeat12m) {
+        for (let m = 0; m < 12; m++) {
+          state.shadowPlans.unshift({
+            id: `sh-${Date.now()}-${m}`,
+            monthIndex: m,
+            year,
+            type,
+            name,
+            amount,
+            account
+          });
+        }
+        showToast(`"${name}" ditambahkan ke semua bulan di tahun ${year}!`, "success");
+      } else {
+        state.shadowPlans.unshift({
+          id: `sh-${Date.now()}`,
+          monthIndex: month,
+          year,
+          type,
+          name,
+          amount,
+          account
+        });
+        showToast("Catatan bayangan ditambahkan (saldo asli tetap aman).", "success");
+      }
+
+      saveState();
+      closeModal("shadow-modal");
+      renderAll();
+    }
+
+    function copyFromPrevShadowMonth() {
+      const { month, year } = getShadowFilterState();
+      const prevMonth = month === 0 ? 11 : month - 1;
+      const prevYear = month === 0 ? year - 1 : year;
+      const prevItems = (state.shadowPlans || []).filter(p => (Number(p.monthIndex) || 0) === prevMonth && (Number(p.year) || 2026) === prevYear);
+      if (prevItems.length === 0) {
+        showToast(`Catatan bayangan ${MONTH_NAMES[prevMonth]} ${prevYear} masih kosong.`, "info");
+        return;
+      }
+      prevItems.forEach((item, i) => {
+        state.shadowPlans.push({
+          id: `sh-cp-${Date.now()}-${i}`,
+          monthIndex: month,
+          year,
+          type: item.type,
+          name: item.name,
+          amount: item.amount,
+          account: item.account
+        });
+      });
+      saveState();
+      renderAll();
+      showToast(`${prevItems.length} item disalin dari ${MONTH_NAMES[prevMonth]} ${prevYear}!`, "success");
+    }
+
+    function duplicateCurrentMonthToAll() {
+      const { month, year } = getShadowFilterState();
+      const curItems = (state.shadowPlans || []).filter(p => (Number(p.monthIndex) || 0) === month && (Number(p.year) || 2026) === year);
+      if (curItems.length === 0) {
+        showToast("Isi minimal 1 item di bulan terpilih terlebih dahulu.", "info");
+        return;
+      }
+      state.shadowPlans = (state.shadowPlans || []).filter(p => (Number(p.year) || 2026) !== year || (Number(p.monthIndex) || 0) === month);
+      for (let m = 0; m < 12; m++) {
+        if (m === month) continue;
+        curItems.forEach((item, i) => {
+          state.shadowPlans.push({
+            id: `sh-y${year}-m${m}-${Date.now()}-${i}`,
+            monthIndex: m,
+            year,
+            type: item.type,
+            name: item.name,
+            amount: item.amount,
+            account: item.account
+          });
+        });
+      }
+      saveState();
+      renderAll();
+      showToast(`Pola ${MONTH_NAMES[month]} diterapkan ke seluruh bulan di tahun ${year}!`, "success");
+    }
+
+    function importDebtsToShadow() {
+      if (!state.debts || state.debts.length === 0) {
+        showToast("Belum ada data hutang aktif untuk ditarik.", "info");
+        return;
+      }
+      const { month, year } = getShadowFilterState();
+      if (!Array.isArray(state.shadowPlans)) state.shadowPlans = [];
+      let added = 0;
+      state.debts.forEach((d, idx) => {
+        const amt = Number(d.monthly) || 0;
+        if (amt > 0) {
+          state.shadowPlans.push({
+            id: `sh-debt-${Date.now()}-${idx}`,
+            monthIndex: month,
+            year,
+            type: "EXPENSE",
+            name: `Cicilan ${d.type}`,
+            amount: amt,
+            account: "OCBC"
+          });
+          added++;
+        }
+      });
+      saveState();
+      renderAll();
+      showToast(`${added} cicilan hutang dimasukkan ke ${MONTH_NAMES[month]} ${year}!`, "success");
+    }
+
+    function realizeShadowItem(id) {
+      const item = (state.shadowPlans || []).find(x => x.id === id);
+      if (!item) return;
+      const mLabel = `${MONTH_NAMES[Number(item.monthIndex) || 0]} ${Number(item.year) || 2026}`;
+      state.transactions.unshift({
+        id: `tx-sh-${Date.now()}`,
+        date: new Date().toISOString().slice(0, 10),
+        type: item.type,
+        account: item.account,
+        category: item.type === "INCOME" ? "Gaji Bulanan" : item.name,
+        amount: item.amount,
+        note: `${item.name} (${mLabel})`
+      });
+      state.shadowPlans = state.shadowPlans.filter(x => x.id !== id);
+      saveState();
+      renderAll();
+      showToast(`"${item.name}" (${formatRupiah(item.amount)}) resmi masuk ke Buku Kas & update saldo!`, "success");
+    }
+
+    function deleteShadowItem(id) {
+      state.shadowPlans = (state.shadowPlans || []).filter(x => x.id !== id);
+      saveState();
+      renderAll();
+      showToast("Item bayangan dihapus.", "info");
+    }
+
+    function clearShadowMonth() {
+      const { month, year } = getShadowFilterState();
+      state.shadowPlans = (state.shadowPlans || []).filter(p => !((Number(p.monthIndex) || 0) === month && (Number(p.year) || 2026) === year));
+      saveState();
+      renderAll();
+      showToast(`Catatan bayangan ${MONTH_NAMES[month]} ${year} dikosongkan.`, "info");
+    }
+
+    function clearAllShadowYear() {
+      const { year } = getShadowFilterState();
+      state.shadowPlans = (state.shadowPlans || []).filter(p => (Number(p.year) || 2026) !== year);
+      saveState();
+      renderAll();
+      showToast(`Seluruh catatan bayangan tahun ${year} dikosongkan.`, "info");
+    }
+
+    // =======================================================================
+    // 8. SINKRONISASI OTOMATIS GOOGLE SPREADSHEET & GOOGLE DRIVE
+    // =======================================================================
+    async function syncAllToGSheet(silent = false) {
+      if (!GSHEET_WEBHOOK_URL || !state) return;
+      try {
+        const payload = {
+          slips: (state.slips || []).map(s => ({
+            id: s.id,
+            member: s.member,
+            period: s.period,
+            name: s.name,
+            company: s.company,
+            ref: s.ref || "",
+            account: s.account,
+            incomes: s.incomes || [],
+            deductions: s.deductions || [],
+            gross: Number(s.gross) || 0,
+            totalDeductions: Number(s.totalDeductions) || 0,
+            thp: Number(s.thp) || 0,
+            driveImageUrl: s.driveImageUrl || "",
+            imageBase64: s.driveImageUrl ? "" : (s.pendingImageBase64 || ""),
+            imageMime: s.pendingImageMime || "image/jpeg"
+          })),
+          transactions: state.transactions || [],
+          savings: state.savings || [],
+          debts: state.debts || [],
+          receivables: state.receivables || [],
+          shadowPlans: state.shadowPlans || []
+        };
+
+        const resp = await fetch(GSHEET_WEBHOOK_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const res = await resp.json();
+
+        if (res && res.status === "ok") {
+          const urls = res.slipImageUrls || {};
+          let updatedImg = false;
+          (state.slips || []).forEach(s => {
+            if (urls[s.id]) {
+              s.driveImageUrl = urls[s.id];
+              s.pendingImageBase64 = "";
+              updatedImg = true;
+            }
+          });
+          state.gsheetLastSync = res.syncedAt || new Date().toISOString();
+          saveState(false);
+          if (updatedImg && activeTab === "slips") {
+            renderSlipsTab();
+            if (window.lucide) lucide.createIcons();
+          }
+          if (!silent) showToast("Data & gambar berhasil disinkronkan ke Google Spreadsheet!", "success");
+        }
+      } catch (err) {
+        console.warn("Auto-sync Google Spreadsheet:", err);
+        if (!silent) showToast("Gagal menyinkronkan ke Google Spreadsheet.", "error");
+      }
+    }
+
+    async function pullAllFromGSheet(silent = true) {
+      if (!GSHEET_WEBHOOK_URL) return;
+      try {
+        const resp = await fetch(`${GSHEET_WEBHOOK_URL}?t=${Date.now()}`);
+        const res = await resp.json();
+        if (res && res.status === "ok" && res.data) {
+          const d = res.data;
+          const hasLocalData =
+            (state.slips || []).length > 0 ||
+            (state.transactions || []).length > 0 ||
+            (state.savings || []).length > 0 ||
+            (state.debts || []).length > 0 ||
+            (state.receivables || []).length > 0 ||
+            (state.shadowPlans || []).length > 0;
+
+          if (!hasLocalData) {
+            state.slips = Array.isArray(d.slips) ? d.slips : [];
+            state.transactions = Array.isArray(d.transactions) ? d.transactions : [];
+            state.savings = Array.isArray(d.savings) ? d.savings : [];
+            state.debts = Array.isArray(d.debts) ? d.debts : [];
+            state.receivables = Array.isArray(d.receivables) ? d.receivables : [];
+            state.shadowPlans = Array.isArray(d.shadowPlans) ? d.shadowPlans : [];
+            saveState(false);
+            renderAll();
+            if (!silent) showToast("Data berhasil dipulihkan dari Google Spreadsheet!", "success");
+          }
+        }
+      } catch (err) {
+        console.warn("Fetch awal Google Spreadsheet:", err);
+      }
+    }
+
     function closeModal(id) {
       const m = document.getElementById(id);
       if (m) {
@@ -2751,12 +2919,12 @@ Catatan:
       const rows = [["Tanggal", "Tipe", "Rekening", "Kategori", "Keterangan", "Nominal"]];
       (state.transactions || []).forEach(t => {
         rows.push([
-          `"${t.date || ""}"`,
-          `"${t.type || ""}"`,
+          `"${t.date}"`,
+          `"${t.type}"`,
           `"${accountName(t.account)}"`,
-          `"${t.category || ""}"`,
-          `"${String(t.note || "").replace(/"/g, '""')}"`,
-          Number(t.amount) || 0
+          `"${t.category}"`,
+          `"${(t.note || "").replace(/"/g, '""')}"`,
+          t.amount
         ]);
       });
       const csv = rows.map(r => r.join(",")).join("\n");
@@ -2799,104 +2967,18 @@ Catatan:
       state = JSON.parse(JSON.stringify(DEFAULT_STATE));
       state.darkMode = keepDark;
       activeDebtTypeFilter = "ALL";
-      saveState(false);
+      saveState();
       closeModal("reset-confirm-modal");
       applyTheme();
       renderAll();
       showToast("Data berhasil direset menjadi kosong tanpa data dummy!", "info");
     }
 
-    // =======================================================================
-    // 8. INTEGRASI GOOGLE SPREADSHEET & GOOGLE DRIVE (GAMBAR SLIP GAJI)
-    // =======================================================================
-    // SINKRONISASI OTOMATIS KE GOOGLE SPREADSHEET & GOOGLE DRIVE (LATAR BELAKANG)
-    // =======================================================================
-    async function syncAllToGSheet(silent = true) {
-      if (!GSHEET_WEBHOOK_URL) return;
-
-      try {
-        const preparedSlips = (state.slips || []).map(s => ({
-          ...s,
-          imageBase64: s.driveImageUrl ? "" : (s.pendingImageBase64 || ""),
-          imageMime: s.pendingImageMime || "image/jpeg"
-        }));
-
-        const payload = {
-          slips: preparedSlips,
-          transactions: state.transactions || [],
-          savings: state.savings || [],
-          debts: state.debts || [],
-          receivables: state.receivables || [],
-          shadowPlans: state.shadowPlans || []
-        };
-
-        const resp = await fetch(GSHEET_WEBHOOK_URL, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(payload)
-        });
-        const res = await resp.json();
-
-        if (res.status === "ok") {
-          const urlsMap = res.slipImageUrls || {};
-          state.slips = (state.slips || []).map(s => {
-            if (urlsMap[s.id]) {
-              return {
-                ...s,
-                driveImageUrl: urlsMap[s.id],
-                pendingImageBase64: "",
-                pendingImageMime: ""
-              };
-            }
-            return s;
-          });
-          state.gsheetLastSync = res.syncedAt || new Date().toISOString();
-          saveState(false);
-          renderAll();
-          if (!silent) showToast("Tersimpan otomatis ke Google Spreadsheet!", "success");
-        }
-      } catch (err) {
-        console.warn("Auto-sync GSheet:", err);
-      }
-    }
-
-    async function pullFromGSheetSilent() {
-      if (!GSHEET_WEBHOOK_URL) return;
-      try {
-        const resp = await fetch(GSHEET_WEBHOOK_URL);
-        const res = await resp.json();
-        if (res.status === "ok" && res.data) {
-          const d = res.data;
-          const hasLocalData =
-            (state.slips?.length || 0) > 0 ||
-            (state.transactions?.length || 0) > 0 ||
-            (state.savings?.length || 0) > 0 ||
-            (state.debts?.length || 0) > 0 ||
-            (state.receivables?.length || 0) > 0 ||
-            (state.shadowPlans?.length || 0) > 0;
-
-          if (!hasLocalData) {
-            state.slips = Array.isArray(d.slips) ? d.slips : [];
-            state.transactions = Array.isArray(d.transactions) ? d.transactions : [];
-            state.savings = Array.isArray(d.savings) ? d.savings : [];
-            state.debts = Array.isArray(d.debts) ? d.debts : [];
-            state.receivables = Array.isArray(d.receivables) ? d.receivables : [];
-            state.shadowPlans = Array.isArray(d.shadowPlans) ? d.shadowPlans : [];
-            state.gsheetLastSync = new Date().toISOString();
-            saveState(false);
-            renderAll();
-          }
-        }
-      } catch (err) {
-        console.warn("Initial cloud check:", err);
-      }
-    }
-
     window.addEventListener("DOMContentLoaded", () => {
       loadState();
       applyTheme();
       renderAll();
-      pullFromGSheetSilent();
+      pullAllFromGSheet(true);
     });
   </script>
 </body>
