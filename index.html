@@ -507,45 +507,20 @@
       </div>
 
       <div class="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
-        <!-- Area Upload Foto / Screenshot Slip -->
+        <!-- Area Upload Foto / Screenshot Slip (Tetap Upload Slip untuk Arsip & Drive) -->
         <label class="relative block rounded-2xl border-2 border-dashed border-emerald-500/50 bg-emerald-500/5 hover:bg-emerald-500/10 p-4 text-center cursor-pointer transition overflow-hidden">
           <input type="file" id="slip-image-input" accept="image/*" onchange="handleSlipUpload(event)" class="hidden" />
           <div id="slip-upload-placeholder" class="space-y-1.5 py-2">
             <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 flex items-center justify-center mx-auto">
               <i data-lucide="camera" class="w-5 h-5"></i>
             </div>
-            <p class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">Upload Foto / Screenshot Slip Gaji (AI Auto-Catat & Simpan Drive)</p>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400">Otomatis membaca rincian slip gaji & mengunggah foto slip ke Google Drive Anda</p>
+            <p class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">Upload Foto / Screenshot Slip Gaji (Simpan Bukti ke Drive & Isi Manual)</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Foto slip tetap ditampilkan sebagai preview & otomatis terunggah ke Google Drive saat disimpan</p>
           </div>
           <img id="slip-preview-img" src="" alt="Preview Slip" class="hidden max-h-48 mx-auto rounded-xl object-contain" />
-          <div id="slip-scanner-overlay" class="hidden absolute inset-0 bg-slate-950/80 flex flex-col items-center justify-center text-white p-4">
-            <div class="scanner-line"></div>
-            <p id="slip-scanner-status" class="text-xs font-bold text-emerald-300 animate-pulse">Memindai komponen slip gaji...</p>
-          </div>
         </label>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-2.5">
-          <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
-            <input type="checkbox" id="slip-auto-save-toggle" checked class="rounded text-emerald-600 focus:ring-0" />
-            <span>Auto-simpan jika dibaca oleh AI Gemini</span>
-          </label>
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="toggleGeminiKeyBox()" id="btn-toggle-ai-key" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-300 hover:bg-amber-500/30 cursor-pointer">Pasang Gemini API Key (Gratis)</button>
-            <span id="slip-ocr-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">Siap Scan</span>
-          </div>
-        </div>
-
-        <div id="gemini-key-box" class="rounded-2xl bg-indigo-500/10 border border-indigo-500/25 p-3 space-y-2">
-          <p class="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
-            <strong>Wajib agar 99% akurat:</strong> Browser tidak bisa membaca tabel kecil/foto miring dengan akurat tanpa AI Vision. Pasang <strong>Gemini API Key</strong> gratis dari <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="underline text-indigo-400 font-bold">aistudio.google.com/apikey</a> (cukup 1x pasang):
-          </p>
-          <div class="flex items-center gap-2">
-            <input type="password" id="gemini-key-input" placeholder="Tempel API Key AIzaSy... di sini" class="flex-1 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs" />
-            <button type="button" onclick="saveUserGeminiKey()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">Simpan Key</button>
-          </div>
-        </div>
-
-        <p id="slip-ocr-hint" class="text-[11px] text-slate-500 dark:text-slate-400">Pastikan foto/screenshot slip gaji terlihat jelas.</p>
+        <p id="slip-ocr-hint" class="text-[11px] text-slate-500 dark:text-slate-400">Pilih <strong>Suami</strong> atau <strong>Istri</strong> untuk menampilkan template komponen slip gaji masing-masing, lalu isi nominalnya secara manual.</p>
 
         <form onsubmit="saveSlipForm(event)" class="space-y-4">
           <input type="hidden" id="slip-edit-id" value="" />
@@ -559,7 +534,7 @@
             </div>
             <div>
               <label class="block text-xs font-semibold mb-1">Periode Gaji</label>
-              <input type="text" id="slip-period" required placeholder="November 2026" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs font-semibold" />
+              <input type="text" id="slip-period" required placeholder="Desember 2026" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs font-semibold" />
             </div>
             <div>
               <label class="block text-xs font-semibold mb-1">Masuk Ke Rekening</label>
@@ -588,43 +563,48 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 p-3 space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">+ Rincian Pendapatan</span>
-                <button type="button" onclick="addSlipRow('income')" class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer">+ Tambah</button>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">+ Komponen Pendapatan</span>
+                <button type="button" onclick="addSlipRow('income')" class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer">+ Tambah Komponen Gaji</button>
               </div>
-              <div id="slip-income-rows" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
+              <div id="slip-income-rows" class="space-y-1.5 max-h-64 overflow-y-auto pr-1"></div>
+              <div class="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-700 text-xs">
+                <span class="font-bold text-slate-600 dark:text-slate-300">Jumlah pendapatan</span>
+                <strong id="slip-label-gross" class="font-display font-extrabold text-emerald-600 dark:text-emerald-400">Rp 0</strong>
+              </div>
             </div>
 
             <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 p-3 space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-rose-600 dark:text-rose-400">- Rincian Potongan</span>
-                <button type="button" onclick="addSlipRow('deduction')" class="text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer">+ Tambah</button>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-rose-600 dark:text-rose-400">- Komponen Potongan</span>
+                <button type="button" onclick="addSlipRow('deduction')" class="text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer">+ Tambah Komponen Gaji</button>
               </div>
-              <div id="slip-deduction-rows" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
+              <div id="slip-deduction-rows" class="space-y-1.5 max-h-64 overflow-y-auto pr-1"></div>
+              <div class="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-700 text-xs">
+                <span class="font-bold text-slate-600 dark:text-slate-300">Jumlah potongan</span>
+                <strong id="slip-label-ded" class="font-display font-extrabold text-rose-600 dark:text-rose-400">Rp 0</strong>
+              </div>
             </div>
           </div>
 
           <div class="rounded-2xl bg-slate-900 text-white p-4 grid grid-cols-3 gap-2 text-center">
             <div>
-              <p class="text-[10px] text-slate-400">Total Gross</p>
+              <p class="text-[10px] text-slate-400">Jumlah pendapatan</p>
               <p id="slip-form-gross" class="text-xs sm:text-sm font-extrabold text-emerald-400">Rp 0</p>
             </div>
             <div>
-              <p class="text-[10px] text-slate-400">Total Potongan</p>
+              <p class="text-[10px] text-slate-400">Jumlah potongan</p>
               <p id="slip-form-ded" class="text-xs sm:text-sm font-extrabold text-rose-400">Rp 0</p>
             </div>
             <div>
-              <p class="text-[10px] text-slate-400">Take Home Pay</p>
+              <p class="text-[10px] text-slate-400">Gaji bersih</p>
               <p id="slip-form-thp" class="text-xs sm:text-sm font-extrabold text-amber-300">Rp 0</p>
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <button type="button" onclick="fillSampleNextSlip()" class="text-xs font-semibold text-teal-600 dark:text-teal-400 hover:underline cursor-pointer">Isi Contoh Bulan Depan</button>
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="closeModal('slip-modal')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-500 cursor-pointer">Batal</button>
-              <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">Simpan Slip Gaji</button>
-            </div>
+          <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+            <button type="button" onclick="closeModal('slip-modal')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-500 cursor-pointer">Batal</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">Simpan Slip Gaji</button>
           </div>
         </form>
       </div>
@@ -682,7 +662,7 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold mb-1">Nominal (Rp)</label>
-            <input type="number" id="tx-amount" required min="1" placeholder="50000" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm font-bold" />
+            <input type="text" inputmode="numeric" id="tx-amount" required placeholder="Rp 50.000" class="rupiah-input w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm font-bold" />
           </div>
           <div>
             <label class="block text-xs font-semibold mb-1">Tanggal</label>
@@ -691,39 +671,19 @@
         </div>
 
         <div>
-          <label id="tx-acc-label" class="block text-xs font-semibold mb-1">Pengeluaran Dari Rekening Siapa</label>
-          <select id="tx-account" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs sm:text-sm font-semibold">
-            <option value="OCBC">Suami - OCBC NISP</option>
-            <option value="BCA">Istri - BCA</option>
-            <option value="CASH">Dompet Tunai Keluarga</option>
-          </select>
+          <label class="block text-xs font-semibold mb-1">Jatuh Tempo</label>
+          <input type="date" id="rec-due" required class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs sm:text-sm" />
         </div>
-
-        <div id="tx-to-acc-box" class="hidden">
-          <label class="block text-xs font-semibold mb-1">Ke Rekening Tujuan</label>
-          <select id="tx-to-account" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs sm:text-sm font-semibold">
-            <option value="BCA">Istri - BCA</option>
-            <option value="OCBC">Suami - OCBC NISP</option>
-            <option value="CASH">Dompet Tunai Keluarga</option>
-          </select>
-        </div>
-
-        <div id="tx-expense-name-box">
-          <label class="block text-xs font-semibold mb-1">Nama Pengeluaran (Ketik Manual)</label>
-          <input type="text" id="tx-expense-name" required placeholder="Contoh: Belanja Dapur, Token Listrik, Bensin..." class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm" />
-        </div>
-
-        <div id="tx-cat-box" class="hidden">
-          <label class="block text-xs font-semibold mb-1">Kategori Pemasukan</label>
-          <select id="tx-category" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs sm:text-sm"></select>
-        </div>
-
-        <div id="tx-note-box" class="hidden">
-          <label class="block text-xs font-semibold mb-1">Keterangan</label>
-          <input type="text" id="tx-note" placeholder="Contoh: Bonus lembur / Tarik tunai ATM" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm" />
-        </div>
-
-        <div class="flex justify-end gap-2 pt-2">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold mb-1">Dana Dipinjamkan Dari Rekening Siapa</label>
+        <select id="rec-account" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs sm:text-sm font-semibold">
+          <option value="OCBC">Suami - OCBC NISP</option>
+          <option value="BCA">Istri - BCA</option>
+          <option value="CASH">Dompet Tunai Keluarga</option>
+        </select>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeModal('tx-modal')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-500 cursor-pointer">Batal</button>
           <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">Simpan Transaksi</button>
         </div>
@@ -746,11 +706,11 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold mb-1">Target Dana (Rp)</label>
-            <input type="number" id="sg-target" required min="1" placeholder="20000000" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm font-bold" />
+            <input type="text" inputmode="numeric" id="sg-target" required placeholder="Rp 20.000.000" class="rupiah-input w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm font-bold" />
           </div>
           <div>
             <label class="block text-xs font-semibold mb-1">Setoran Awal (Rp)</label>
-            <input type="number" id="sg-initial" min="0" value="0" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm font-bold" />
+            <input type="text" inputmode="numeric" id="sg-initial" value="Rp 0" class="rupiah-input w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm font-bold" />
           </div>
         </div>
         <div>
@@ -780,7 +740,7 @@
         <input type="hidden" id="stx-mode" />
         <div>
           <label class="block text-xs font-semibold mb-1">Nominal (Rp)</label>
-          <input type="number" id="stx-amount" required min="1" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm font-bold" />
+          <input type="text" inputmode="numeric" id="stx-amount" required placeholder="Rp 0" class="rupiah-input w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm font-bold" />
         </div>
         <div>
           <label id="stx-acc-label" class="block text-xs font-semibold mb-1">Rekening</label>
@@ -830,7 +790,7 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold mb-1">Cicilan / Bulan (Rp)</label>
-            <input type="number" id="debt-monthly" required min="1" placeholder="1500000" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm font-bold" />
+            <input type="text" inputmode="numeric" id="debt-monthly" required placeholder="Rp 1.500.000" class="rupiah-input w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm font-bold" />
           </div>
           <div>
             <label class="block text-xs font-semibold mb-1">Jatuh Tempo</label>
@@ -856,7 +816,7 @@
         <input type="hidden" id="dpay-id" />
         <div>
           <label class="block text-xs font-semibold mb-1">Nominal Cicilan Dibayar (Rp)</label>
-          <input type="number" id="dpay-amount" required min="1" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm font-bold" />
+          <input type="text" inputmode="numeric" id="dpay-amount" required placeholder="Rp 0" class="rupiah-input w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm font-bold" />
         </div>
         <div>
           <label class="block text-xs font-semibold mb-1">Bayar Dari Rekening Siapa</label>
@@ -893,7 +853,7 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold mb-1">Nominal Piutang (Rp)</label>
-            <input type="number" id="rec-amount" required min="1" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm font-bold" />
+            <input type="text" inputmode="numeric" id="rec-amount" required placeholder="Rp 0" class="rupiah-input w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm font-bold" />
           </div>
           <div>
             <label class="block text-xs font-semibold mb-1">Jatuh Tempo</label>
@@ -918,7 +878,7 @@
         <input type="hidden" id="rcol-id" />
         <div>
           <label class="block text-xs font-semibold mb-1">Nominal Diterima (Rp)</label>
-          <input type="number" id="rcol-amount" required min="1" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm font-bold" />
+          <input type="text" inputmode="numeric" id="rcol-amount" required placeholder="Rp 0" class="rupiah-input w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm font-bold" />
         </div>
         <div>
           <label class="block text-xs font-semibold mb-1">Masuk Ke Rekening Siapa</label>
@@ -964,7 +924,7 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold mb-1">Perkiraan Nominal (Rp)</label>
-            <input type="number" id="sh-amount" required min="1" placeholder="12000000" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm font-bold" />
+            <input type="text" inputmode="numeric" id="sh-amount" required placeholder="Rp 12.000.000" class="rupiah-input w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm font-bold" />
           </div>
           <div>
             <label id="sh-acc-label" class="block text-xs font-semibold mb-1">Ke Rekening Siapa</label>
@@ -1041,6 +1001,49 @@
     const INCOME_CATEGORIES = ["Gaji Bulanan", "Bonus & Lembur", "Pelunasan Piutang", "Tarik Tabungan", "Lainnya"];
     const EXPENSE_CATEGORIES = ["Belanja Bulanan", "Tagihan & Utilitas", "Cicilan Hutang", "Setor Tabungan", "Transport & Makan", "Keluarga & Lainnya"];
 
+    // Template komponen slip gaji manual sesuai profil Suami & Istri
+    const SLIP_TEMPLATES = {
+      SUAMI: {
+        account: "OCBC",
+        name: "Moh. Khaerul Mustajab",
+        company: "PT. PANASONIC INDUSTRIAL COMPONENTS INDONESIA",
+        incomes: [
+          "Gaji Pokok",
+          "Tunjangan tranportasi",
+          "Tunjangan Keluarga",
+          "Uang lembur",
+          "Pengganti biaya kesehatan",
+          "Tunjangan shift",
+          "Uang makan",
+          "Lain - lain"
+        ],
+        deductions: [
+          "BPJS TK (JHT)",
+          "BPJS TK (JP)",
+          "BPJS Kesehatan",
+          "SERIKAT PEKERJA",
+          "Pinjaman",
+          "Koperasi"
+        ]
+      },
+      ISTRI: {
+        account: "BCA",
+        name: "Kiki Putriani",
+        company: "PT. RAJA EMAS INDONESIA",
+        incomes: [
+          "Gaji Pokok",
+          "Uang makan",
+          "Uang Transport",
+          "Uang transport tetap"
+        ],
+        deductions: [
+          "Bpjs tk",
+          "Bpjs Kesehatan",
+          "Potongan absen"
+        ]
+      }
+    };
+
     const DEFAULT_STATE = {
       darkMode: true,
       slips: [],
@@ -1061,65 +1064,7 @@
     let expenseDonutChart = null;
     let lastUploadedSlipImage = { base64: "", mimeType: "image/jpeg" };
     let syncDebounceTimer = null;
-
-    function saveState(triggerSync = true) {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        console.warn("Gagal menyimpan ke localStorage:", e);
-      }
-      if (triggerSync && GSHEET_WEBHOOK_URL) {
-        clearTimeout(syncDebounceTimer);
-        syncDebounceTimer = setTimeout(() => {
-          syncAllToGSheet(true);
-        }, 700);
-      }
-    }
-
-    function getActiveGeminiKey() {
-      try {
-        const userKey = (localStorage.getItem(USER_GEMINI_KEY_STORAGE) || "").trim();
-        if (userKey) return userKey;
-      } catch (e) {}
-      if (apiKey && apiKey.trim()) return apiKey.trim();
-      return "";
-    }
-
-    function toggleGeminiKeyBox() {
-      const box = document.getElementById("gemini-key-box");
-      const inp = document.getElementById("gemini-key-input");
-      if (!box) return;
-      box.classList.toggle("hidden");
-      if (inp && !box.classList.contains("hidden")) {
-        inp.value = getActiveGeminiKey();
-      }
-    }
-
-    function saveUserGeminiKey() {
-      const val = (document.getElementById("gemini-key-input")?.value || "").trim();
-      try {
-        localStorage.setItem(USER_GEMINI_KEY_STORAGE, val);
-      } catch (e) {}
-      updateGeminiKeyUI();
-      showToast(val ? "Gemini API Key aktif! Upload slip akan terbaca akurat." : "API Key dikosongkan.", "success");
-    }
-
-    function updateGeminiKeyUI() {
-      const hasKey = Boolean(getActiveGeminiKey());
-      const box = document.getElementById("gemini-key-box");
-      const btn = document.getElementById("btn-toggle-ai-key");
-      const inp = document.getElementById("gemini-key-input");
-      if (inp) inp.value = getActiveGeminiKey();
-      if (btn) {
-        btn.textContent = hasKey ? "AI Gemini Aktif ✓" : "Pasang Gemini API Key (Gratis)";
-        btn.className = hasKey
-          ? "text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 cursor-pointer"
-          : "text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-300 hover:bg-amber-500/30 cursor-pointer";
-      }
-      if (box) {
-        box.classList.toggle("hidden", hasKey);
-      }
-    }
+    let hasPulledFromGSheet = false;
 
     function loadState() {
       const fallback = JSON.parse(JSON.stringify(DEFAULT_STATE));
@@ -1130,6 +1075,7 @@
           return;
         }
         const parsed = JSON.parse(raw);
+        const now = new Date();
         state = {
           ...fallback,
           ...(parsed && typeof parsed === "object" ? parsed : {}),
@@ -1141,26 +1087,64 @@
           shadowPlans: Array.isArray(parsed?.shadowPlans) ? parsed.shadowPlans : [],
           shadowSelectedMonth: Number.isFinite(Number(parsed?.shadowSelectedMonth))
             ? Math.max(0, Math.min(11, Number(parsed.shadowSelectedMonth)))
-            : new Date().getMonth(),
+            : now.getMonth(),
           shadowSelectedYear: Number.isFinite(Number(parsed?.shadowSelectedYear))
             ? Number(parsed.shadowSelectedYear)
             : 2026
         };
       } catch (e) {
-        console.warn("Gagal memuat state dari localStorage:", e);
+        console.warn("Gagal memuat state dari localStorage, memakai state awal:", e);
         state = fallback;
       }
     }
 
-    function formatRupiah(num) {
-      const n = Number(num) || 0;
-      return "Rp " + Math.round(n).toLocaleString("id-ID");
+    function createOptimizedSlipDataUrl(dataUrl, maxDim = 1280, quality = 0.82) {
+      return new Promise((resolve) => {
+        if (!dataUrl || typeof Image === "undefined") {
+          resolve(dataUrl || "");
+          return;
+        }
+        const img = new Image();
+        img.onload = () => {
+          try {
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width >= height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, width);
+            canvas.height = Math.max(1, height);
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          } catch (err) {
+            resolve(dataUrl);
+          }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
     }
 
-    function accountName(acc) {
-      if (acc === "OCBC") return "Suami • OCBC NISP";
-      if (acc === "BCA") return "Istri • BCA";
-      return "Dompet Tunai";
+    function saveState(triggerSync = true) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn("Gagal menyimpan ke localStorage:", e);
+      }
+      if (triggerSync && GSHEET_WEBHOOK_URL) {
+        hasPulledFromGSheet = true;
+        clearTimeout(syncDebounceTimer);
+        syncDebounceTimer = setTimeout(() => {
+          syncAllToGSheet(true);
+        }, 700);
+      }
     }
 
     function showToast(msg, type = "info") {
@@ -1181,13 +1165,6 @@
       }, 3200);
     }
 
-    function toggleTheme() {
-      if (!state) return;
-      state.darkMode = !state.darkMode;
-      saveState(false);
-      applyTheme();
-    }
-
     function applyTheme() {
       const isDark = state?.darkMode ?? true;
       document.documentElement.classList.toggle("dark", isDark);
@@ -1197,6 +1174,50 @@
         if (window.lucide) lucide.createIcons();
       }
     }
+
+    function toggleTheme() {
+      if (!state) return;
+      state.darkMode = !state.darkMode;
+      saveState(false);
+      applyTheme();
+    }
+
+    function accountName(acc) {
+      if (acc === "OCBC") return "Suami • OCBC NISP";
+      if (acc === "BCA") return "Istri • BCA";
+      return "Dompet Tunai";
+    }
+
+    function formatRupiah(num) {
+      const n = Number(num) || 0;
+      return "Rp " + Math.round(n).toLocaleString("id-ID");
+    }
+
+    // Format otomatis nilai input menjadi "Rp 1.000.000" saat mengetik
+    function formatRupiahInputElement(el) {
+      if (!el) return;
+      const digits = String(el.value || "").replace(/\D/g, "");
+      if (!digits) {
+        el.value = "";
+        return;
+      }
+      const num = parseInt(digits, 10) || 0;
+      el.value = formatRupiah(num);
+    }
+
+    function setRupiahInputValue(id, num) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const n = Number(num) || 0;
+      el.value = n > 0 ? formatRupiah(n) : "";
+    }
+
+    document.addEventListener("input", (e) => {
+      const target = e.target;
+      if (target && target.classList && target.classList.contains("rupiah-input")) {
+        formatRupiahInputElement(target);
+      }
+    });
 
     function switchTab(tabName) {
       activeTab = tabName;
@@ -1262,9 +1283,8 @@
       if (!state) return;
       const bal = computeAccountBalances();
       const totalSavings = (state.savings || []).reduce((acc, g) => acc + (Number(g.current) || 0), 0);
-      const totalReceivables = (state.receivables || []).reduce((acc, r) => acc + (Number(r.remaining) || 0), 0);
       const totalCashAssets = (bal.OCBC || 0) + (bal.BCA || 0) + (bal.CASH || 0);
-      const netWorth = totalCashAssets + totalSavings + totalReceivables;
+      const netWorth = totalCashAssets + totalSavings;
 
       const netEl = document.getElementById("sidebar-net-worth");
       if (netEl) netEl.textContent = formatRupiah(netWorth);
@@ -1297,7 +1317,7 @@
       const totalSavings = (state.savings || []).reduce((acc, g) => acc + (Number(g.current) || 0), 0);
       const totalMonthlyDebt = (state.debts || []).reduce((acc, d) => acc + (Number(d.monthly) || 0), 0);
       const totalReceivables = (state.receivables || []).reduce((acc, r) => acc + (Number(r.remaining) || 0), 0);
-      const netWorth = (bal.OCBC || 0) + (bal.BCA || 0) + (bal.CASH || 0) + totalSavings + totalReceivables;
+      const netWorth = (bal.OCBC || 0) + (bal.BCA || 0) + (bal.CASH || 0) + totalSavings;
 
       const setTxt = (id, val) => {
         const el = document.getElementById(id);
@@ -1422,8 +1442,14 @@
     function parseCleanAmount(val) {
       if (typeof val === "number") return Math.round(val);
       if (!val) return 0;
-      let s = String(val).trim().replace(/[^\d.,-]/g, "");
-      // Tangani format desimal Rupiah seperti 1.250.000,00 atau 1,250,000.00
+      const str = String(val).trim();
+      // Jika sudah diformat sebagai Rupiah ("Rp 1.250.000"), ambil digitnya langsung
+      if (/^rp\s*/i.test(str)) {
+        const digitsOnly = str.replace(/\D/g, "");
+        const n = parseInt(digitsOnly, 10);
+        return Number.isFinite(n) ? n : 0;
+      }
+      let s = str.replace(/[^\d.,-]/g, "");
       s = s.replace(/[.,]00$/, "");
       const digitsOnly = s.replace(/[^\d-]/g, "");
       const n = parseInt(digitsOnly, 10);
@@ -1446,9 +1472,6 @@
       document.getElementById("slip-image-input").value = "";
       document.getElementById("slip-preview-img").classList.add("hidden");
       document.getElementById("slip-upload-placeholder").classList.remove("hidden");
-      document.getElementById("slip-ocr-badge").textContent = "Siap Scan";
-      document.getElementById("slip-ocr-hint").textContent = "Pilih foto atau screenshot slip gaji untuk membaca seluruh komponen secara otomatis.";
-      updateGeminiKeyUI();
 
       if (editId) {
         const s = (state.slips || []).find(x => x.id === editId);
@@ -1465,14 +1488,11 @@
           recalcSlipForm();
         }
       } else {
-        document.getElementById("slip-modal-title").textContent = "Upload / Scan Slip Gaji";
+        document.getElementById("slip-modal-title").textContent = "Upload & Input Slip Gaji Manual";
         document.getElementById("slip-member").value = "SUAMI";
-        onSlipMemberChange();
-        document.getElementById("slip-period").value = "Desember 2026";
+        document.getElementById("slip-period").value = `${MONTH_NAMES[new Date().getMonth()]} ${new Date().getFullYear()}`;
         document.getElementById("slip-ref").value = "";
-        renderSlipRows("income", [{ name: "Gaji Pokok", amount: 0 }]);
-        renderSlipRows("deduction", [{ name: "Potongan", amount: 0 }]);
-        recalcSlipForm();
+        applyMemberSlipTemplate("SUAMI", {});
       }
 
       const modal = document.getElementById("slip-modal");
@@ -1481,26 +1501,44 @@
       if (window.lucide) lucide.createIcons();
     }
 
+    function applyMemberSlipTemplate(member, existingAmounts = {}) {
+      const tpl = SLIP_TEMPLATES[member] || SLIP_TEMPLATES.SUAMI;
+      document.getElementById("slip-account").value = tpl.account;
+      document.getElementById("slip-name").value = tpl.name;
+      document.getElementById("slip-company").value = tpl.company;
+
+      const incomeItems = tpl.incomes.map(label => ({
+        name: label,
+        amount: existingAmounts[label.toLowerCase()] || 0
+      }));
+      const deductionItems = tpl.deductions.map(label => ({
+        name: label,
+        amount: existingAmounts[label.toLowerCase()] || 0
+      }));
+
+      renderSlipRows("income", incomeItems);
+      renderSlipRows("deduction", deductionItems);
+      recalcSlipForm();
+    }
+
     function onSlipMemberChange() {
       const member = document.getElementById("slip-member").value;
-      if (member === "ISTRI") {
-        document.getElementById("slip-account").value = "BCA";
-        document.getElementById("slip-name").value = "Kiki Putriani";
-        document.getElementById("slip-company").value = "PT. RAJA EMAS INDONESIA";
-      } else {
-        document.getElementById("slip-account").value = "OCBC";
-        document.getElementById("slip-name").value = "Moh. Khaerul Mustajab";
-        document.getElementById("slip-company").value = "PT. PANASONIC INDUSTRIAL COMPONENTS INDONESIA";
-      }
+      const currentMap = {};
+      document.querySelectorAll("#slip-income-rows .slip-item-row, #slip-deduction-rows .slip-item-row").forEach(row => {
+        const k = (row.querySelector(".slip-item-name")?.value || "").trim().toLowerCase();
+        const v = parseCleanAmount(row.querySelector(".slip-item-amt")?.value);
+        if (k && v > 0) currentMap[k] = v;
+      });
+      applyMemberSlipTemplate(member, currentMap);
     }
 
     function renderSlipRows(kind, items) {
       const box = document.getElementById(kind === "income" ? "slip-income-rows" : "slip-deduction-rows");
       box.innerHTML = (items || []).map(it => `
         <div class="slip-item-row flex items-center gap-1.5" data-kind="${kind}">
-          <input type="text" value="${it.name || ""}" placeholder="Nama komponen" class="slip-item-name flex-1 min-w-0 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-2 py-1 text-xs" />
-          <input type="number" value="${it.amount || 0}" oninput="recalcSlipForm()" placeholder="0" class="slip-item-amt w-24 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-2 py-1 text-xs font-bold text-right" />
-          <button type="button" onclick="this.parentElement.remove(); recalcSlipForm();" class="p-1 text-rose-500 hover:bg-rose-500/10 rounded cursor-pointer">×</button>
+          <input type="text" value="${it.name || ""}" placeholder="Nama komponen" class="slip-item-name flex-1 min-w-0 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-2 py-1 text-xs font-medium" />
+          <input type="text" inputmode="numeric" value="${it.amount ? formatRupiah(it.amount) : ""}" oninput="formatRupiahInputElement(this); recalcSlipForm();" placeholder="Rp 0" class="slip-item-amt w-32 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-2 py-1 text-xs font-bold text-right" />
+          <button type="button" onclick="this.parentElement.remove(); recalcSlipForm();" class="p-1 text-rose-500 hover:bg-rose-500/10 rounded cursor-pointer" title="Hapus baris">×</button>
         </div>
       `).join("");
     }
@@ -1511,9 +1549,9 @@
       div.className = "slip-item-row flex items-center gap-1.5";
       div.dataset.kind = kind;
       div.innerHTML = `
-        <input type="text" placeholder="Nama komponen" class="slip-item-name flex-1 min-w-0 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-2 py-1 text-xs" />
-        <input type="number" value="0" oninput="recalcSlipForm()" placeholder="0" class="slip-item-amt w-24 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-2 py-1 text-xs font-bold text-right" />
-        <button type="button" onclick="this.parentElement.remove(); recalcSlipForm();" class="p-1 text-rose-500 hover:bg-rose-500/10 rounded cursor-pointer">×</button>
+        <input type="text" placeholder="Nama komponen tambahan" class="slip-item-name flex-1 min-w-0 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-2 py-1 text-xs font-medium" />
+        <input type="text" inputmode="numeric" value="" oninput="formatRupiahInputElement(this); recalcSlipForm();" placeholder="Rp 0" class="slip-item-amt w-32 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-2 py-1 text-xs font-bold text-right" />
+        <button type="button" onclick="this.parentElement.remove(); recalcSlipForm();" class="p-1 text-rose-500 hover:bg-rose-500/10 rounded cursor-pointer" title="Hapus baris">×</button>
       `;
       box.appendChild(div);
     }
@@ -1560,33 +1598,51 @@
 
     function recalcSlipForm() {
       const d = collectSlipFormData();
-      document.getElementById("slip-form-gross").textContent = formatRupiah(d.gross);
-      document.getElementById("slip-form-ded").textContent = formatRupiah(d.totalDeductions);
-      document.getElementById("slip-form-thp").textContent = formatRupiah(d.thp);
-    }
-
-    function fillSampleNextSlip() {
-      onSlipMemberChange();
-      document.getElementById("slip-period").value = "Desember 2026";
-      renderSlipRows("income", [
-        { name: "Gaji Pokok", amount: 8000000 },
-        { name: "Uang Lembur", amount: 3500000 },
-        { name: "Tunjangan Transport & Makan", amount: 650000 }
-      ]);
-      renderSlipRows("deduction", [
-        { name: "BPJS Kesehatan & TK", amount: 550000 },
-        { name: "Koperasi", amount: 1500000 }
-      ]);
-      recalcSlipForm();
+      const grossFmt = formatRupiah(d.gross);
+      const dedFmt = formatRupiah(d.totalDeductions);
+      const thpFmt = formatRupiah(d.thp);
+      document.getElementById("slip-label-gross").textContent = grossFmt;
+      document.getElementById("slip-label-ded").textContent = dedFmt;
+      document.getElementById("slip-form-gross").textContent = grossFmt;
+      document.getElementById("slip-form-ded").textContent = dedFmt;
+      document.getElementById("slip-form-thp").textContent = thpFmt;
     }
 
     function persistSlipObject(slipObj, isEdit = false) {
       if (!Array.isArray(state.slips)) state.slips = [];
+      if (!Array.isArray(state.transactions)) state.transactions = [];
+
       if (isEdit) {
         state.slips = state.slips.map(s => s.id === slipObj.id ? slipObj : s);
       } else {
         state.slips.unshift(slipObj);
       }
+
+      // Sinkronkan gaji bersih (THP) slip gaji ke daftar Pemasukan (Buku Kas)
+      const linkedTxId = `tx-slip-${slipObj.id}`;
+      const acc = slipObj.account || (slipObj.member === "ISTRI" ? "BCA" : "OCBC");
+      const txPayload = {
+        id: linkedTxId,
+        date: new Date().toISOString().slice(0, 10),
+        type: "INCOME",
+        account: acc,
+        toAccount: null,
+        category: "Gaji Bulanan",
+        amount: Number(slipObj.thp) || 0,
+        note: `Slip Gaji ${slipObj.period} • ${slipObj.name} (${slipObj.company})`
+      };
+
+      const existingTxIdx = state.transactions.findIndex(t => t.id === linkedTxId);
+      if (txPayload.amount > 0) {
+        if (existingTxIdx !== -1) {
+          state.transactions[existingTxIdx] = txPayload;
+        } else {
+          state.transactions.unshift(txPayload);
+        }
+      } else if (existingTxIdx !== -1) {
+        state.transactions.splice(existingTxIdx, 1);
+      }
+
       saveState();
       renderAll();
     }
@@ -1596,7 +1652,7 @@
       const editId = document.getElementById("slip-edit-id").value;
       const slipObj = collectSlipFormData();
       if (slipObj.thp <= 0 && slipObj.gross <= 0) {
-        showToast("Masukkan minimal satu komponen pendapatan yang valid.", "error");
+        showToast("Masukkan minimal satu nominal pendapatan yang lebih dari 0.", "error");
         return;
       }
       persistSlipObject(slipObj, Boolean(editId));
@@ -1604,247 +1660,7 @@
       showToast(`Slip gaji ${slipObj.name} (${slipObj.period}) tersimpan ke ${accountName(slipObj.account)}!`, "success");
     }
 
-    function parseSlipTextLocally(rawText) {
-      const text = String(rawText || "");
-      const upper = text.toUpperCase();
-      const isIstri = upper.includes("RAJA EMAS") || upper.includes("KIKI") || upper.includes("BCA");
-      const member = isIstri ? "ISTRI" : "SUAMI";
-      const account = isIstri ? "BCA" : "OCBC";
-      const name = isIstri ? "Kiki Putriani" : "Moh. Khaerul Mustajab";
-      const company = isIstri ? "PT. RAJA EMAS INDONESIA" : "PT. PANASONIC INDUSTRIAL COMPONENTS INDONESIA";
-
-      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      const incomes = [];
-      const deductions = [];
-      let detectedThp = 0;
-
-      // Kamus kata kunci komponen slip gaji resmi Indonesia agar teks sampah OCR tidak ikut masuk
-      const validIncomeDict = [
-        "GAJI POKOK", "BASIC", "UPAH", "LEMBUR", "OVERTIME", "TUNJANGAN", "ALLOWANCE",
-        "TRANSPORT", "MAKAN", "MEAL", "SHIFT", "KEHADIRAN", "INSENTIF", "BONUS",
-        "JABATAN", "KOMUNIKASI", "KESEHATAN", "PERUMAHAN", "THR", "RAPEL"
-      ];
-      const validDedDict = [
-        "POTONGAN", "DEDUCTION", "BPJS", "PPH", "PAJAK", "TAX", "KOPERASI",
-        "PINJAMAN", "ABSEN", "TERLAMBAT", "JHT", "JP", "KES", "IURAN", "SPSI", "ZAKAT"
-      ];
-      const skipKeywords = ["TOTAL", "JUMLAH", "TAKE HOME", "THP", "GAJI BERSIH", "TRANSFER", "BRUTO", "GROSS", "NETTO", "PERIODE", "NIK", "NIP", "NO."];
-
-      lines.forEach(line => {
-        const uLine = line.toUpperCase();
-        const matches = line.match(/\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?|\d{5,9}/g);
-        if (!matches) return;
-        const amt = parseCleanAmount(matches[matches.length - 1]);
-        if (amt < 10000 || amt > 150000000) return;
-
-        let label = line
-          .replace(/\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?|\d{5,9}/g, "")
-          .replace(/[^a-zA-Z0-9\s/()&-]/g, " ")
-          .replace(/\s+/g, " ")
-          .trim();
-
-        if (uLine.includes("TAKE HOME") || uLine.includes("THP") || uLine.includes("GAJI BERSIH") || uLine.includes("TRANSFER") || uLine.includes("DITERIMA")) {
-          detectedThp = amt;
-          return;
-        }
-        if (skipKeywords.some(k => uLine.includes(k))) return;
-
-        // Hanya terima baris yang mengandung kata kunci slip gaji yang valid (bukan teks acak seperti "£5 $ 1 Bey")
-        const isKnownDed = validDedDict.some(k => uLine.includes(k));
-        const isKnownInc = validIncomeDict.some(k => uLine.includes(k));
-
-        if (isKnownDed) {
-          deductions.push({ name: label, amount: amt });
-        } else if (isKnownInc) {
-          incomes.push({ name: label, amount: amt });
-        }
-      });
-
-      const sumInc = incomes.reduce((a, b) => a + b.amount, 0);
-      const sumDed = deductions.reduce((a, b) => a + b.amount, 0);
-      const thp = detectedThp || Math.max(0, sumInc - sumDed);
-
-      return {
-        member,
-        account,
-        name,
-        company,
-        period: `${MONTH_NAMES[new Date().getMonth()]} ${new Date().getFullYear()}`,
-        ref: "",
-        incomes,
-        deductions,
-        gross: sumInc || thp,
-        totalDeductions: sumDed,
-        thp
-      };
-    }
-
-    function createRotatedDataUrl(dataUrl, deg) {
-      return new Promise(resolve => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement("canvas");
-          const scale = img.width < 1400 ? 2 : 1.3;
-          const w = Math.round(img.width * scale);
-          const h = Math.round(img.height * scale);
-          const rad = (deg * Math.PI) / 180;
-          const swap = deg === 90 || deg === 270;
-          canvas.width = swap ? h : w;
-          canvas.height = swap ? w : h;
-          const ctx = canvas.getContext("2d");
-          ctx.fillStyle = "#ffffff";
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.translate(canvas.width / 2, canvas.height / 2);
-          ctx.rotate(rad);
-          ctx.filter = "contrast(1.45) grayscale(1) brightness(1.05)";
-          ctx.drawImage(img, -w / 2, -h / 2, w, h);
-          resolve(canvas.toDataURL("image/jpeg", 0.94));
-        };
-        img.onerror = () => resolve(dataUrl);
-        img.src = dataUrl;
-      });
-    }
-
-    // Memperbesar area tengah slip gaji agar teks kecil pada struk/slip lebih tajam saat dibaca AI
-    function createZoomedSlipDataUrl(dataUrl) {
-      return new Promise(resolve => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement("canvas");
-          const cropW = Math.round(img.width * 0.78);
-          const cropH = Math.round(img.height * 0.9);
-          const sx = Math.round((img.width - cropW) / 2);
-          const sy = Math.round((img.height - cropH) / 2);
-          // Batasi ukuran gambar agar upload ke API cepat dan tidak memakan waktu lama
-          const targetW = Math.min(1280, Math.max(800, cropW));
-          canvas.width = targetW;
-          canvas.height = Math.max(400, Math.round(targetW * (cropH / Math.max(1, cropW))));
-          const ctx = canvas.getContext("2d");
-          ctx.fillStyle = "#ffffff";
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.imageSmoothingEnabled = true;
-          ctx.imageSmoothingQuality = "high";
-          ctx.filter = "contrast(1.25) brightness(1.05)";
-          ctx.drawImage(img, sx, sy, cropW, cropH, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL("image/jpeg", 0.85));
-        };
-        img.onerror = () => resolve(dataUrl);
-        img.src = dataUrl;
-      });
-    }
-
-    // Kompres/resize gambar utama agar pengiriman ke Gemini API instan di koneksi seluler
-    function createOptimizedSlipDataUrl(dataUrl) {
-      return new Promise(resolve => {
-        const img = new Image();
-        img.onload = () => {
-          const maxSide = 1280;
-          let w = img.width || 800;
-          let h = img.height || 1000;
-          if (w > maxSide || h > maxSide) {
-            if (w >= h) {
-              h = Math.round((h * maxSide) / w);
-              w = maxSide;
-            } else {
-              w = Math.round((w * maxSide) / h);
-              h = maxSide;
-            }
-          }
-          const canvas = document.createElement("canvas");
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext("2d");
-          ctx.fillStyle = "#ffffff";
-          ctx.fillRect(0, 0, w, h);
-          ctx.drawImage(img, 0, 0, w, h);
-          resolve(canvas.toDataURL("image/jpeg", 0.85));
-        };
-        img.onerror = () => resolve(dataUrl);
-        img.src = dataUrl;
-      });
-    }
-
-    async function callSingleGeminiModel(activeKey, modelId, prompt, imagesPayload, timeoutMs = 15000) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(activeKey)}`;
-
-      try {
-        const parts = [
-          { text: prompt },
-          ...imagesPayload.map(item => ({
-            inline_data: {
-              mime_type: item.mimeType || "image/jpeg",
-              data: item.base64
-            }
-          }))
-        ];
-
-        const resp = await fetch(apiUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          signal: controller.signal,
-          body: JSON.stringify({
-            contents: [{ parts }],
-            generationConfig: {
-              temperature: 0.1,
-              responseMimeType: "application/json"
-            }
-          })
-        });
-
-        const dataJson = await resp.json();
-        if (!resp.ok || dataJson?.error) {
-          throw new Error(dataJson?.error?.message || `HTTP ${resp.status} pada ${modelId}`);
-        }
-
-        const text = dataJson?.candidates?.[0]?.content?.parts?.map(p => p?.text || "").join("\n") || "";
-        if (!text.trim()) {
-          throw new Error(`Respons kosong dari ${modelId}`);
-        }
-        return text;
-      } finally {
-        clearTimeout(timer);
-      }
-    }
-
-    async function callGeminiSlipVision(activeKey, prompt, imagesPayload) {
-      // Gunakan Flash-Lite terlebih dahulu agar respons lebih cepat, lalu fallback ke 3.8 Flash jika perlu
-      const models = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
-      let lastErr = null;
-      for (const m of models) {
-        try {
-          return await callSingleGeminiModel(activeKey, m, prompt, imagesPayload, 14000);
-        } catch (err) {
-          lastErr = err;
-          console.warn(`Model ${m} gagal/timeout:`, err);
-        }
-      }
-      throw lastErr || new Error("Gagal menghubungi Gemini API");
-    }
-
-    async function runMultiAngleLocalOCR(dataUrl, statusEl) {
-      const angles = [0, 90, 270];
-      let bestResult = null;
-      let bestScore = -1;
-
-      for (const deg of angles) {
-        if (statusEl) statusEl.textContent = `Memindai teks slip (rotasi ${deg}°)...`;
-        const rotUrl = await createRotatedDataUrl(dataUrl, deg);
-        const ocr = await Tesseract.recognize(rotUrl, "eng");
-        const text = ocr?.data?.text || "";
-        const parsed = parseSlipTextLocally(text);
-        const score = (parsed.incomes?.length || 0) * 2 + (parsed.deductions?.length || 0) * 2 + (parsed.thp > 0 ? 3 : 0);
-        if (score > bestScore) {
-          bestScore = score;
-          bestResult = parsed;
-        }
-        if (score >= 5) break;
-      }
-
-      return bestResult;
-    }
-
+    // Upload slip hanya untuk menampilkan preview gambar dan menyimpannya ke Google Drive saat disimpan
     function handleSlipUpload(event) {
       const file = event.target.files?.[0];
       if (!file) return;
@@ -1852,170 +1668,16 @@
       const reader = new FileReader();
       reader.onload = async () => {
         const rawDataUrl = reader.result;
-        const origBase64 = String(rawDataUrl).split(",")[1] || "";
-        const origMime = file.type || "image/jpeg";
-        lastUploadedSlipImage = { base64: origBase64, mimeType: origMime };
+        const optimizedUrl = await createOptimizedSlipDataUrl(rawDataUrl);
+        const optBase64 = String(optimizedUrl).split(",")[1] || String(rawDataUrl).split(",")[1] || "";
+        lastUploadedSlipImage = { base64: optBase64, mimeType: "image/jpeg" };
 
         const imgEl = document.getElementById("slip-preview-img");
         const placeholder = document.getElementById("slip-upload-placeholder");
-        const overlay = document.getElementById("slip-scanner-overlay");
-        const statusEl = document.getElementById("slip-scanner-status");
-        const badgeEl = document.getElementById("slip-ocr-badge");
-        const hintEl = document.getElementById("slip-ocr-hint");
-
         imgEl.src = rawDataUrl;
         imgEl.classList.remove("hidden");
         placeholder.classList.add("hidden");
-        overlay.classList.remove("hidden");
-        overlay.classList.add("flex");
-        statusEl.textContent = "Menyiapkan gambar slip gaji...";
-        badgeEl.textContent = "Memindai...";
-
-        try {
-          const activeKey = getActiveGeminiKey();
-          let extracted = null;
-          let hasValidRows = false;
-
-          if (activeKey) {
-            statusEl.textContent = "Membaca slip gaji dengan Gemini AI...";
-            const fastDataUrl = await createOptimizedSlipDataUrl(rawDataUrl);
-            const fastBase64 = String(fastDataUrl).split(",")[1] || origBase64;
-            const zoomedDataUrl = await createZoomedSlipDataUrl(fastDataUrl);
-            const zoomedBase64 = String(zoomedDataUrl).split(",")[1] || "";
-            const visionImages = [
-              { base64: fastBase64, mimeType: "image/jpeg" },
-              ...(zoomedBase64 ? [{ base64: zoomedBase64, mimeType: "image/jpeg" }] : [])
-            ];
-
-            const prompt = `Ekstrak seluruh data slip gaji Indonesia dari gambar ini dengan teliti (gambar slip bisa saja terputar atau ada bayangan).
-Kembalikan HANYA JSON murni dengan struktur:
-{
-  "member": "SUAMI" atau "ISTRI",
-  "account": "OCBC" atau "BCA",
-  "name": "nama karyawan",
-  "company": "nama perusahaan",
-  "period": "periode gaji (contoh: November 2026 atau 15/11/2026)",
-  "ref": "nomor slip atau NIP/NIK jika ada",
-  "incomes": [{"name": "nama pendapatan/tunjangan", "amount": angka_bulat_rupiah}],
-  "deductions": [{"name": "nama potongan/BPJS/koperasi/pajak", "amount": angka_bulat_rupiah}],
-  "gross": angka_total_pendapatan_jika_ada,
-  "totalDeductions": angka_total_potongan_jika_ada,
-  "thp": angka_gaji_bersih_atau_take_home_pay_jika_ada
-}
-Catatan:
-- Jika nama/perusahaan berkaitan dengan Panasonic atau Khaerul/Irul, gunakan member "SUAMI" dan account "OCBC".
-- Jika nama/perusahaan berkaitan dengan Raja Emas atau Kiki, gunakan member "ISTRI" dan account "BCA".
-- Masukkan setiap baris komponen pendapatan dan potongan secara lengkap.
-- Angka rupiah harus bilangan bulat tanpa titik pemisah ribuan.`;
-
-            const rawText = await callGeminiSlipVision(activeKey, prompt, visionImages);
-            const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-            if (jsonMatch) {
-              const parsed = JSON.parse(jsonMatch[0]);
-              const incomes = normalizeSlipItems(parsed.incomes);
-              const deductions = normalizeSlipItems(parsed.deductions);
-              const member = parsed.member === "ISTRI" ? "ISTRI" : "SUAMI";
-              const account = parsed.account === "BCA" ? "BCA" : (member === "ISTRI" ? "BCA" : "OCBC");
-              const sumInc = incomes.reduce((a, b) => a + b.amount, 0);
-              const sumDed = deductions.reduce((a, b) => a + b.amount, 0);
-              const gross = parseCleanAmount(parsed.gross) || sumInc;
-              const totalDeductions = parseCleanAmount(parsed.totalDeductions) || sumDed;
-              const thp = parseCleanAmount(parsed.thp) || Math.max(0, gross - totalDeductions);
-
-              extracted = {
-                member,
-                account,
-                name: String(parsed.name || (member === "ISTRI" ? "Kiki Putriani" : "Moh. Khaerul Mustajab")).trim(),
-                company: String(parsed.company || (member === "ISTRI" ? "PT. RAJA EMAS INDONESIA" : "PT. PANASONIC INDUSTRIAL COMPONENTS INDONESIA")).trim(),
-                period: String(parsed.period || "Periode Gaji").trim(),
-                ref: String(parsed.ref || "").trim(),
-                incomes: incomes.length ? incomes : [{ name: "Gaji / Pendapatan", amount: gross || thp }],
-                deductions,
-                gross: gross || sumInc,
-                totalDeductions: totalDeductions || sumDed,
-                thp
-              };
-            }
-          }
-
-          if (!extracted && window.Tesseract) {
-            extracted = await runMultiAngleLocalOCR(rawDataUrl, statusEl);
-          }
-
-          if (!extracted) {
-            extracted = {
-              member: document.getElementById("slip-member")?.value || "SUAMI",
-              account: document.getElementById("slip-account")?.value || "OCBC",
-              name: document.getElementById("slip-name")?.value || "Moh. Khaerul Mustajab",
-              company: document.getElementById("slip-company")?.value || "PT. PANASONIC INDUSTRIAL COMPONENTS INDONESIA",
-              period: document.getElementById("slip-period")?.value || `${MONTH_NAMES[new Date().getMonth()]} ${new Date().getFullYear()}`,
-              ref: "",
-              incomes: [],
-              deductions: [],
-              gross: 0,
-              totalDeductions: 0,
-              thp: 0
-            };
-          }
-
-          hasValidRows = (extracted.incomes?.length || 0) > 0 || (extracted.deductions?.length || 0) > 0 || (extracted.thp || 0) > 0;
-
-          document.getElementById("slip-member").value = extracted.member;
-          document.getElementById("slip-account").value = extracted.account;
-          document.getElementById("slip-name").value = extracted.name;
-          document.getElementById("slip-company").value = extracted.company;
-          document.getElementById("slip-period").value = extracted.period;
-          document.getElementById("slip-ref").value = extracted.ref || "";
-          renderSlipRows("income", extracted.incomes?.length ? extracted.incomes : [{ name: "Gaji Pokok", amount: 0 }]);
-          renderSlipRows("deduction", extracted.deductions?.length ? extracted.deductions : [{ name: "Potongan", amount: 0 }]);
-          recalcSlipForm();
-
-          const autoSave = document.getElementById("slip-auto-save-toggle")?.checked ?? true;
-          const usedAI = Boolean(activeKey);
-          if (usedAI && autoSave && extracted.thp > 0) {
-            badgeEl.textContent = "Berhasil Dibaca AI";
-            const slipObj = {
-              id: `slip-${Date.now()}`,
-              member: extracted.member,
-              account: extracted.account,
-              name: extracted.name,
-              company: extracted.company,
-              period: extracted.period,
-              ref: extracted.ref,
-              incomes: extracted.incomes,
-              deductions: extracted.deductions,
-              gross: extracted.gross,
-              totalDeductions: extracted.totalDeductions,
-              thp: extracted.thp,
-              driveImageUrl: "",
-              pendingImageBase64: origBase64,
-              pendingImageMime: origMime
-            };
-            persistSlipObject(slipObj, false);
-            closeModal("slip-modal");
-            showToast(`Slip gaji ${extracted.name} (${extracted.period}) otomatis dicatat ke ${accountName(extracted.account)} sebesar ${formatRupiah(extracted.thp)}!`, "success");
-          } else if (usedAI && extracted.thp > 0) {
-            badgeEl.textContent = "Cek Hasil AI";
-            hintEl.textContent = "Silakan periksa kembali angka hasil AI di bawah lalu klik Simpan Slip Gaji.";
-            showToast("Hasil AI siap dicek. Klik Simpan Slip Gaji.", "info");
-          } else {
-            badgeEl.textContent = hasValidRows ? "Hasil OCR Sebagian" : "Butuh Gemini API Key / Isi Manual";
-            hintEl.innerHTML = `<span class="text-amber-500 font-bold">Tips:</span> Anda belum memasang <strong>Gemini API Key</strong> di kotak atas, sehingga foto tabel/miring tidak terbaca penuh oleh browser. Silakan pasang API Key gratis di atas atau isi nominalnya langsung di kolom bawah lalu klik <strong>Simpan Slip Gaji</strong>.`;
-            const keyBox = document.getElementById("gemini-key-box");
-            if (keyBox) keyBox.classList.remove("hidden");
-            showToast("Pasang Gemini API Key agar slip terbaca otomatis, atau isi nominal di bawah.", "info");
-          }
-        } catch (err) {
-          console.error(err);
-          badgeEl.textContent = "Gagal Scan / Isi Manual";
-          hintEl.textContent = `Gagal membaca otomatis (${err.message}). Silakan isi nominal di form bawah; foto slip tetap tersimpan ke Google Drive saat disimpan.`;
-          const keyBox = document.getElementById("gemini-key-box");
-          if (keyBox) keyBox.classList.remove("hidden");
-          showToast(`Scan otomatis gagal: ${err.message}. Silakan isi manual di bawah.`, "error");
-        } finally {
-          overlay.classList.add("hidden");
-          overlay.classList.remove("flex");
-        }
+        showToast("Foto slip gaji terlampir! Silakan isi nominal komponen lalu klik Simpan Slip Gaji.", "success");
       };
       reader.readAsDataURL(file);
     }
@@ -2106,16 +1768,17 @@ Catatan:
 
     function deleteSlip(id) {
       state.slips = (state.slips || []).filter(s => s.id !== id);
+      state.transactions = (state.transactions || []).filter(t => t.id !== `tx-slip-${id}`);
       saveState();
       renderAll();
-      showToast("Slip gaji dihapus.", "info");
+      showToast("Slip gaji & catatan pemasukan terkait dihapus.", "info");
     }
 
     // =======================================================================
     // 3. ALUR PEMASUKAN & PENGELUARAN (BUKU KAS)
     // =======================================================================
     function openTxModal(defaultType = "EXPENSE") {
-      document.getElementById("tx-amount").value = "";
+      setRupiahInputValue("tx-amount", 0);
       document.getElementById("tx-date").value = new Date().toISOString().slice(0, 10);
       document.getElementById("tx-account").value = "OCBC";
       document.getElementById("tx-to-account").value = "BCA";
@@ -2264,8 +1927,8 @@ Catatan:
     // =======================================================================
     function openSavingGoalModal() {
       document.getElementById("sg-name").value = "";
-      document.getElementById("sg-target").value = "";
-      document.getElementById("sg-initial").value = "0";
+      setRupiahInputValue("sg-target", 0);
+      setRupiahInputValue("sg-initial", 0);
       document.getElementById("sg-account").value = "OCBC";
       const modal = document.getElementById("saving-goal-modal");
       modal.classList.remove("hidden");
@@ -2312,7 +1975,7 @@ Catatan:
       if (!g) return;
       document.getElementById("stx-id").value = id;
       document.getElementById("stx-mode").value = mode;
-      document.getElementById("stx-amount").value = "";
+      setRupiahInputValue("stx-amount", 0);
       document.getElementById("stx-account").value = g.account || "OCBC";
       document.getElementById("stx-title").textContent = mode === "DEPOSIT" ? `Setor Tabungan • ${g.name}` : `Tarik Dana • ${g.name}`;
       document.getElementById("stx-acc-label").textContent = mode === "DEPOSIT" ? "Setor Dari Rekening Siapa" : "Tarik Ke Rekening Siapa";
@@ -2435,7 +2098,7 @@ Catatan:
       document.getElementById("debt-type").value = "KPR RUMAH";
       document.getElementById("debt-other-name").value = "";
       toggleDebtOtherInput();
-      document.getElementById("debt-monthly").value = "";
+      setRupiahInputValue("debt-monthly", 0);
       document.getElementById("debt-due").value = "Setiap bulan";
       const modal = document.getElementById("debt-modal");
       modal.classList.remove("hidden");
@@ -2472,7 +2135,7 @@ Catatan:
       if (!d) return;
       document.getElementById("dpay-id").value = id;
       document.getElementById("dpay-title").textContent = `Bayar Cicilan • ${d.type}`;
-      document.getElementById("dpay-amount").value = d.monthly || "";
+      setRupiahInputValue("dpay-amount", d.monthly || 0);
       document.getElementById("dpay-account").value = "OCBC";
       const modal = document.getElementById("debt-pay-modal");
       modal.classList.remove("hidden");
@@ -2563,8 +2226,9 @@ Catatan:
     function openRecModal() {
       document.getElementById("rec-borrower").value = "";
       document.getElementById("rec-note").value = "";
-      document.getElementById("rec-amount").value = "";
+      setRupiahInputValue("rec-amount", 0);
       document.getElementById("rec-due").value = new Date().toISOString().slice(0, 10);
+      document.getElementById("rec-account").value = "OCBC";
       const modal = document.getElementById("rec-modal");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
@@ -2576,22 +2240,36 @@ Catatan:
       const note = document.getElementById("rec-note").value.trim();
       const amount = parseCleanAmount(document.getElementById("rec-amount").value);
       const due = document.getElementById("rec-due").value;
+      const account = document.getElementById("rec-account").value || "OCBC";
       if (!borrower || amount <= 0) return;
 
       if (!Array.isArray(state.receivables)) state.receivables = [];
+      if (!Array.isArray(state.transactions)) state.transactions = [];
       state.receivables.unshift({
         id: `rec-${Date.now()}`,
         borrower,
         note,
         initial: amount,
         remaining: amount,
-        due
+        due,
+        account
+      });
+
+      // Dana yang dipinjamkan keluar dari rekening sehingga saldo & kekayaan bersih berkurang saat piutang disimpan
+      state.transactions.unshift({
+        id: `tx-rec-out-${Date.now()}`,
+        date: new Date().toISOString().slice(0, 10),
+        type: "EXPENSE",
+        account,
+        category: `Piutang: ${borrower}`,
+        amount,
+        note: note || `Pinjaman kepada ${borrower}`
       });
 
       saveState();
       closeModal("rec-modal");
       renderAll();
-      showToast("Catatan piutang berhasil disimpan!", "success");
+      showToast(`Piutang ${formatRupiah(amount)} dicatat & saldo ${accountName(account)} berkurang. Akan bertambah saat dilunasi!`, "success");
     }
 
     function openRecCollectModal(id) {
@@ -2599,8 +2277,8 @@ Catatan:
       if (!r) return;
       document.getElementById("rcol-id").value = id;
       document.getElementById("rcol-title").textContent = `Terima Pelunasan • ${r.borrower}`;
-      document.getElementById("rcol-amount").value = r.remaining || "";
-      document.getElementById("rcol-account").value = "OCBC";
+      setRupiahInputValue("rcol-amount", r.remaining || 0);
+      document.getElementById("rcol-account").value = r.account || "OCBC";
       const modal = document.getElementById("rec-collect-modal");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
@@ -2825,7 +2503,7 @@ Catatan:
           document.getElementById("sh-modal-title").textContent = `Edit Bayangan (${label})`;
           setShadowType(item.type);
           document.getElementById("sh-name").value = item.name;
-          document.getElementById("sh-amount").value = item.amount;
+          setRupiahInputValue("sh-amount", item.amount);
           document.getElementById("sh-account").value = item.account;
           if (repeatBox) repeatBox.classList.add("hidden");
         }
@@ -2833,7 +2511,7 @@ Catatan:
         document.getElementById("sh-modal-title").textContent = `Tambah Bayangan (${label})`;
         setShadowType("INCOME");
         document.getElementById("sh-name").value = "";
-        document.getElementById("sh-amount").value = "";
+        setRupiahInputValue("sh-amount", 0);
         document.getElementById("sh-account").value = "OCBC";
         if (repeatBox) repeatBox.classList.remove("hidden");
         if (repeatChk) repeatChk.checked = false;
@@ -3098,11 +2776,12 @@ Catatan:
     }
 
     async function pullAllFromGSheet(silent = true) {
-      if (!GSHEET_WEBHOOK_URL) return;
+      if (!GSHEET_WEBHOOK_URL || hasPulledFromGSheet) return;
       try {
         const resp = await fetch(`${GSHEET_WEBHOOK_URL}?t=${Date.now()}`);
         const res = await resp.json();
         if (res && res.status === "ok" && res.data) {
+          hasPulledFromGSheet = true;
           const d = res.data;
           const hasLocalData =
             (state.slips || []).length > 0 ||
@@ -3186,6 +2865,7 @@ Catatan:
 
     function executeResetData() {
       const keepDark = state?.darkMode ?? true;
+      hasPulledFromGSheet = true;
       state = JSON.parse(JSON.stringify(DEFAULT_STATE));
       state.darkMode = keepDark;
       activeDebtTypeFilter = "ALL";
