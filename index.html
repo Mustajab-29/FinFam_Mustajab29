@@ -560,8 +560,11 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold mb-1">Periode</label>
-            <input type="text" id="slip-period" required placeholder="Contoh: Desember 2026" class="w-full rounded-xl bg-[#fdfaf6] dark:bg-[#47382d] border border-stone-200 dark:border-[#f3e3d3]/20 px-3 py-2 text-xs font-bold" />
+            <label class="block text-xs font-semibold mb-1">Periode Bulan & Tahun</label>
+            <div class="grid grid-cols-2 gap-1.5">
+              <select id="slip-period-month" required class="w-full rounded-xl bg-[#fdfaf6] dark:bg-[#47382d] border border-stone-200 dark:border-[#f3e3d3]/20 px-2.5 py-2 text-xs font-bold"></select>
+              <select id="slip-period-year" required class="w-full rounded-xl bg-[#fdfaf6] dark:bg-[#47382d] border border-stone-200 dark:border-[#f3e3d3]/20 px-2.5 py-2 text-xs font-bold"></select>
+            </div>
           </div>
           <div>
             <label class="block text-xs font-semibold mb-1">Rekening Tujuan</label>
@@ -1513,15 +1516,79 @@
       }
     }
 
+    function parseYearMonth(dateStr) {
+      const s = String(dateStr || "").trim();
+      if (!s) return null;
+      const isoMatch = s.match(/^(\d{4})-(\d{1,2})/);
+      if (isoMatch) {
+        return {
+          year: Number(isoMatch[1]),
+          month: Math.min(11, Math.max(0, Number(isoMatch[2]) - 1))
+        };
+      }
+      const d = new Date(s);
+      if (!isNaN(d.getTime())) {
+        return { year: d.getFullYear(), month: d.getMonth() };
+      }
+      return null;
+    }
+
+    function parseSlipPeriod(slip) {
+      if (!slip) return null;
+      if (typeof slip.periodMonth === "number" && typeof slip.periodYear === "number") {
+        return { month: slip.periodMonth, year: slip.periodYear };
+      }
+      const rawPeriod = String(slip.period || "").trim().toLowerCase();
+      if (rawPeriod) {
+        const yearMatch = rawPeriod.match(/\b(20\d{2})\b/);
+        const monthAliases = [
+          ["januari", "january", "jan"],
+          ["februari", "february", "feb"],
+          ["maret", "march", "mar"],
+          ["april", "apr"],
+          ["mei", "may"],
+          ["juni", "june", "jun"],
+          ["juli", "july", "jul"],
+          ["agustus", "august", "agu", "ags", "aug"],
+          ["september", "sep"],
+          ["oktober", "october", "okt", "oct"],
+          ["november", "nov"],
+          ["desember", "december", "des", "dec"]
+        ];
+        let foundMonth = -1;
+        for (let idx = 0; idx < monthAliases.length; idx++) {
+          if (monthAliases[idx].some(alias => rawPeriod.includes(alias))) {
+            foundMonth = idx;
+            break;
+          }
+        }
+        if (foundMonth !== -1) {
+          const fallbackYear = parseYearMonth(slip.date)?.year || new Date().getFullYear();
+          return {
+            month: foundMonth,
+            year: yearMatch ? Number(yearMatch[1]) : fallbackYear
+          };
+        }
+      }
+      return parseYearMonth(slip.date);
+    }
+
+    function matchesYearMonth(ym) {
+      if (dashFilterMode === "ALL") return true;
+      if (!ym) return false;
+      if (dashFilterMode === "YEAR") return ym.year === dashSelectedYear;
+      if (dashFilterMode === "MONTH") return ym.year === dashSelectedYear && ym.month === dashSelectedMonth;
+      return true;
+    }
+
     function matchesDashboardPeriod(dateStr) {
       if (dashFilterMode === "ALL") return true;
-      const d = new Date(dateStr || "");
-      if (isNaN(d.getTime())) return false;
-      const y = d.getFullYear();
-      const m = d.getMonth();
-      if (dashFilterMode === "YEAR") return y === dashSelectedYear;
-      if (dashFilterMode === "MONTH") return y === dashSelectedYear && m === dashSelectedMonth;
-      return true;
+      return matchesYearMonth(parseYearMonth(dateStr));
+    }
+
+    function matchesSlipPeriod(slip) {
+      if (dashFilterMode === "ALL") return true;
+      return matchesYearMonth(parseSlipPeriod(slip));
     }
 
     function computeAccountBalances(filterPred = null) {
@@ -1531,12 +1598,23 @@
         CASH: Number(state.initialBalances?.CASH) || 0
       };
 
+      const slipMap = new Map((state.slips || []).map(s => [s.id, s]));
       const slipTxIds = new Set();
+
       (state.transactions || []).forEach(t => {
-        if (filterPred && !filterPred(t.date)) return;
-        if (typeof t.id === "string" && t.id.startsWith("tx-slip-")) {
-          slipTxIds.add(t.id.replace("tx-slip-", ""));
+        const isSlipTx = typeof t.id === "string" && t.id.startsWith("tx-slip-");
+        if (isSlipTx) {
+          const linkedSlipId = t.id.replace("tx-slip-", "");
+          slipTxIds.add(linkedSlipId);
+          const linkedSlip = slipMap.get(linkedSlipId);
+          if (filterPred) {
+            const ok = linkedSlip ? matchesSlipPeriod(linkedSlip) : filterPred(t.date);
+            if (!ok) return;
+          }
+        } else if (filterPred && !filterPred(t.date)) {
+          return;
         }
+
         const amt = Number(t.amount) || 0;
         const acc = t.account || "OCBC";
         if (t.type === "INCOME") {
@@ -1553,7 +1631,7 @@
 
       (state.slips || []).forEach(s => {
         if (slipTxIds.has(s.id)) return;
-        if (filterPred && !filterPred(s.date || "")) return;
+        if (filterPred && !matchesSlipPeriod(s)) return;
         const acc = s.account || (s.member === "ISTRI" ? "BCA" : "OCBC");
         bal[acc] = (bal[acc] || 0) + (Number(s.thp) || 0);
       });
@@ -1570,7 +1648,16 @@
       }
       if (ySel) {
         const curY = new Date().getFullYear();
-        const years = [curY - 1, curY, curY + 1, curY + 2];
+        const yearSet = new Set([curY - 1, curY, curY + 1, curY + 2]);
+        (state.slips || []).forEach(s => {
+          const ym = parseSlipPeriod(s);
+          if (ym && ym.year) yearSet.add(ym.year);
+        });
+        (state.transactions || []).forEach(t => {
+          const ym = parseYearMonth(t.date);
+          if (ym && ym.year) yearSet.add(ym.year);
+        });
+        const years = Array.from(yearSet).sort((a, b) => a - b);
         ySel.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join("");
         ySel.value = String(dashSelectedYear);
       }
@@ -1637,13 +1724,23 @@
 
       let totalIn = 0, totalOut = 0;
       const expenseByName = {};
+      const slipMap = new Map((state.slips || []).map(s => [s.id, s]));
       const slipTxIds = new Set();
 
       (state.transactions || []).forEach(t => {
-        if (pred && !pred(t.date)) return;
-        if (typeof t.id === "string" && t.id.startsWith("tx-slip-")) {
-          slipTxIds.add(t.id.replace("tx-slip-", ""));
+        const isSlipTx = typeof t.id === "string" && t.id.startsWith("tx-slip-");
+        if (isSlipTx) {
+          const linkedSlipId = t.id.replace("tx-slip-", "");
+          slipTxIds.add(linkedSlipId);
+          const linkedSlip = slipMap.get(linkedSlipId);
+          if (pred) {
+            const ok = linkedSlip ? matchesSlipPeriod(linkedSlip) : pred(t.date);
+            if (!ok) return;
+          }
+        } else if (pred && !pred(t.date)) {
+          return;
         }
+
         const amt = Number(t.amount) || 0;
         if (t.type === "INCOME") {
           totalIn += amt;
@@ -1656,7 +1753,7 @@
 
       (state.slips || []).forEach(s => {
         if (slipTxIds.has(s.id)) return;
-        if (pred && !pred(s.date || "")) return;
+        if (pred && !matchesSlipPeriod(s)) return;
         totalIn += Number(s.thp) || 0;
       });
 
@@ -1666,7 +1763,7 @@
       if (recentBox) {
         const items = [];
         (state.slips || []).forEach(s => {
-          if (pred && !pred(s.date || "")) return;
+          if (pred && !matchesSlipPeriod(s)) return;
           items.push({
             title: `Slip Gaji ${s.period} • ${s.name}`,
             sub: `${s.company} • ${accountName(s.account || (s.member === "ISTRI" ? "BCA" : "OCBC"))}`,
@@ -1675,6 +1772,8 @@
           });
         });
         (state.transactions || []).forEach(t => {
+          const isSlipTx = typeof t.id === "string" && t.id.startsWith("tx-slip-");
+          if (isSlipTx) return;
           if (pred && !pred(t.date)) return;
           const isIn = t.type === "INCOME";
           const isOut = t.type === "EXPENSE";
@@ -1774,15 +1873,44 @@
       }
     }
 
+    function populateSlipPeriodSelectors(selectedMonth, selectedYear) {
+      const mSel = document.getElementById("slip-period-month");
+      const ySel = document.getElementById("slip-period-year");
+      const now = new Date();
+      const targetM = typeof selectedMonth === "number" ? selectedMonth : now.getMonth();
+      const targetY = typeof selectedYear === "number" ? selectedYear : now.getFullYear();
+
+      if (mSel) {
+        mSel.innerHTML = MONTH_NAMES.map((name, idx) => `<option value="${idx}">${name}</option>`).join("");
+        mSel.value = String(targetM);
+      }
+      if (ySel) {
+        const curY = now.getFullYear();
+        const yearSet = new Set([curY - 1, curY, curY + 1, curY + 2, targetY]);
+        const years = Array.from(yearSet).sort((a, b) => a - b);
+        ySel.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join("");
+        ySel.value = String(targetY);
+      }
+    }
+
     function openSlipModal(editId = null) {
       const slip = editId ? (state.slips || []).find(s => s.id === editId) : null;
       const member = slip ? (slip.member || "SUAMI") : "SUAMI";
       const preset = SLIP_PRESETS[member] || SLIP_PRESETS.SUAMI;
 
+      const parsedYm = slip ? parseSlipPeriod(slip) : null;
+      const defaultMonth = parsedYm
+        ? parsedYm.month
+        : (dashFilterMode === "MONTH" ? dashSelectedMonth : new Date().getMonth());
+      const defaultYear = parsedYm
+        ? parsedYm.year
+        : (dashFilterMode !== "ALL" ? dashSelectedYear : new Date().getFullYear());
+
+      populateSlipPeriodSelectors(defaultMonth, defaultYear);
+
       document.getElementById("slip-modal-title").textContent = slip ? "Edit Slip Gaji" : "Input Slip Gaji";
       document.getElementById("slip-edit-id").value = slip ? slip.id : "";
       document.getElementById("slip-member").value = member;
-      document.getElementById("slip-period").value = slip ? slip.period : `${MONTH_NAMES[new Date().getMonth()]} ${new Date().getFullYear()}`;
       document.getElementById("slip-account").value = slip ? (slip.account || preset.account) : preset.account;
       document.getElementById("slip-name").value = slip ? slip.name : preset.name;
       document.getElementById("slip-company").value = slip ? slip.company : preset.company;
@@ -1896,22 +2024,26 @@
       event.preventDefault();
       const editId = document.getElementById("slip-edit-id").value;
       const member = document.getElementById("slip-member").value;
-      const period = document.getElementById("slip-period").value.trim();
+      const periodMonth = Number(document.getElementById("slip-period-month").value);
+      const periodYear = Number(document.getElementById("slip-period-year").value);
+      const period = `${MONTH_NAMES[periodMonth]} ${periodYear}`;
+      const periodDate = `${periodYear}-${String(periodMonth + 1).padStart(2, "0")}-01`;
       const account = document.getElementById("slip-account").value;
       const name = document.getElementById("slip-name").value.trim();
       const company = document.getElementById("slip-company").value.trim();
       const { incomes, deductions, gross, totalDeductions, thp } = collectSlipFormData();
 
       const id = editId || ("slip-" + Date.now());
-      const existing = (state.slips || []).find(s => s.id === editId);
       const record = {
         id,
         member,
         period,
+        periodMonth,
+        periodYear,
         account,
         name,
         company,
-        date: existing?.date || new Date().toISOString().slice(0, 10),
+        date: periodDate,
         incomes,
         deductions,
         gross,
@@ -1921,6 +2053,11 @@
 
       if (editId) {
         state.slips = (state.slips || []).map(s => s.id === editId ? record : s);
+        state.transactions = (state.transactions || []).map(t =>
+          t.id === `tx-slip-${editId}`
+            ? Object.assign({}, t, { date: periodDate, account, amount: thp, category: `Gaji ${period} • ${name}` })
+            : t
+        );
       } else {
         state.slips = [record, ...(state.slips || [])];
       }
@@ -1928,7 +2065,7 @@
       saveState();
       closeModal("slip-modal");
       renderAll();
-      showToast("Slip gaji berhasil disimpan.", "success");
+      showToast(`Slip gaji periode ${period} berhasil disimpan.`, "success");
     }
 
     function renderSlipsTab() {
