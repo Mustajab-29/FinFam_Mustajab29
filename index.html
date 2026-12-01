@@ -1711,12 +1711,14 @@
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement("canvas");
-          const cropW = Math.round(img.width * 0.72);
-          const cropH = Math.round(img.height * 0.88);
+          const cropW = Math.round(img.width * 0.78);
+          const cropH = Math.round(img.height * 0.9);
           const sx = Math.round((img.width - cropW) / 2);
           const sy = Math.round((img.height - cropH) / 2);
-          canvas.width = Math.min(2048, Math.max(1200, cropW * 2));
-          canvas.height = Math.round(canvas.width * (cropH / Math.max(1, cropW)));
+          // Batasi ukuran gambar agar upload ke API cepat dan tidak memakan waktu lama
+          const targetW = Math.min(1280, Math.max(800, cropW));
+          canvas.width = targetW;
+          canvas.height = Math.max(400, Math.round(targetW * (cropH / Math.max(1, cropW))));
           const ctx = canvas.getContext("2d");
           ctx.fillStyle = "#ffffff";
           ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -1724,50 +1726,101 @@
           ctx.imageSmoothingQuality = "high";
           ctx.filter = "contrast(1.25) brightness(1.05)";
           ctx.drawImage(img, sx, sy, cropW, cropH, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL("image/jpeg", 0.92));
+          resolve(canvas.toDataURL("image/jpeg", 0.85));
         };
         img.onerror = () => resolve(dataUrl);
         img.src = dataUrl;
       });
     }
 
-    async function callGeminiSlipVision(activeKey, prompt, imagesPayload) {
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/interactions?key=${encodeURIComponent(activeKey)}`;
-      const inputParts = [
-        { type: "text", text: prompt },
-        ...imagesPayload.map(item => ({
-          type: "image",
-          data: item.base64,
-          mime_type: item.mimeType || "image/jpeg"
-        }))
-      ];
-
-      const resp = await fetch(apiUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: "gemini-3.8-flash",
-          input: inputParts
-        })
+    // Kompres/resize gambar utama agar pengiriman ke Gemini API instan di koneksi seluler
+    function createOptimizedSlipDataUrl(dataUrl) {
+      return new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => {
+          const maxSide = 1280;
+          let w = img.width || 800;
+          let h = img.height || 1000;
+          if (w > maxSide || h > maxSide) {
+            if (w >= h) {
+              h = Math.round((h * maxSide) / w);
+              w = maxSide;
+            } else {
+              w = Math.round((w * maxSide) / h);
+              h = maxSide;
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL("image/jpeg", 0.85));
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
       });
+    }
 
-      const dataJson = await resp.json();
-      if (!resp.ok || dataJson?.error) {
-        throw new Error(dataJson?.error?.message || `HTTP ${resp.status} saat memanggil gemini-3.8-flash`);
+    async function callSingleGeminiModel(activeKey, modelId, prompt, imagesPayload, timeoutMs = 15000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(activeKey)}`;
+
+      try {
+        const parts = [
+          { text: prompt },
+          ...imagesPayload.map(item => ({
+            inline_data: {
+              mime_type: item.mimeType || "image/jpeg",
+              data: item.base64
+            }
+          }))
+        ];
+
+        const resp = await fetch(apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: {
+              temperature: 0.1,
+              responseMimeType: "application/json"
+            }
+          })
+        });
+
+        const dataJson = await resp.json();
+        if (!resp.ok || dataJson?.error) {
+          throw new Error(dataJson?.error?.message || `HTTP ${resp.status} pada ${modelId}`);
+        }
+
+        const text = dataJson?.candidates?.[0]?.content?.parts?.map(p => p?.text || "").join("\n") || "";
+        if (!text.trim()) {
+          throw new Error(`Respons kosong dari ${modelId}`);
+        }
+        return text;
+      } finally {
+        clearTimeout(timer);
       }
+    }
 
-      if (Array.isArray(dataJson?.outputs)) {
-        const textParts = dataJson.outputs
-          .map(o => o?.text || (Array.isArray(o?.content) ? o.content.map(c => c?.text || "").join("") : ""))
-          .filter(Boolean);
-        if (textParts.length > 0) return textParts.join("\n");
+    async function callGeminiSlipVision(activeKey, prompt, imagesPayload) {
+      // Gunakan Flash-Lite terlebih dahulu agar respons lebih cepat, lalu fallback ke 3.8 Flash jika perlu
+      const models = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
+      let lastErr = null;
+      for (const m of models) {
+        try {
+          return await callSingleGeminiModel(activeKey, m, prompt, imagesPayload, 14000);
+        } catch (err) {
+          lastErr = err;
+          console.warn(`Model ${m} gagal/timeout:`, err);
+        }
       }
-
-      if (typeof dataJson?.output_text === "string" && dataJson.output_text.trim()) {
-        return dataJson.output_text;
-      }
-
-      return dataJson?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      throw lastErr || new Error("Gagal menghubungi Gemini API");
     }
 
     async function runMultiAngleLocalOCR(dataUrl, statusEl) {
@@ -1798,10 +1851,10 @@
 
       const reader = new FileReader();
       reader.onload = async () => {
-        const dataUrl = reader.result;
-        const base64Data = String(dataUrl).split(",")[1] || "";
-        const mimeType = file.type || "image/jpeg";
-        lastUploadedSlipImage = { base64: base64Data, mimeType };
+        const rawDataUrl = reader.result;
+        const origBase64 = String(rawDataUrl).split(",")[1] || "";
+        const origMime = file.type || "image/jpeg";
+        lastUploadedSlipImage = { base64: origBase64, mimeType: origMime };
 
         const imgEl = document.getElementById("slip-preview-img");
         const placeholder = document.getElementById("slip-upload-placeholder");
@@ -1810,12 +1863,12 @@
         const badgeEl = document.getElementById("slip-ocr-badge");
         const hintEl = document.getElementById("slip-ocr-hint");
 
-        imgEl.src = dataUrl;
+        imgEl.src = rawDataUrl;
         imgEl.classList.remove("hidden");
         placeholder.classList.add("hidden");
         overlay.classList.remove("hidden");
         overlay.classList.add("flex");
-        statusEl.textContent = "Memindai komponen slip gaji...";
+        statusEl.textContent = "Menyiapkan gambar slip gaji...";
         badgeEl.textContent = "Memindai...";
 
         try {
@@ -1824,16 +1877,18 @@
           let hasValidRows = false;
 
           if (activeKey) {
-            statusEl.textContent = "Menganalisis slip gaji dengan Gemini 3.8 Flash...";
-            const zoomedDataUrl = await createZoomedSlipDataUrl(dataUrl);
+            statusEl.textContent = "Membaca slip gaji dengan Gemini AI...";
+            const fastDataUrl = await createOptimizedSlipDataUrl(rawDataUrl);
+            const fastBase64 = String(fastDataUrl).split(",")[1] || origBase64;
+            const zoomedDataUrl = await createZoomedSlipDataUrl(fastDataUrl);
             const zoomedBase64 = String(zoomedDataUrl).split(",")[1] || "";
             const visionImages = [
-              { base64: base64Data, mimeType },
+              { base64: fastBase64, mimeType: "image/jpeg" },
               ...(zoomedBase64 ? [{ base64: zoomedBase64, mimeType: "image/jpeg" }] : [])
             ];
 
-            const prompt = `Ekstrak seluruh data slip gaji Indonesia dari gambar ini dengan sangat teliti (perhatikan bahwa gambar slip bisa saja terputar 90 derajat, miring, atau memiliki bayangan; gunakan gambar penuh dan gambar perbesaran yang disertakan).
-Kembalikan HANYA JSON murni (tanpa markdown code block) dengan struktur:
+            const prompt = `Ekstrak seluruh data slip gaji Indonesia dari gambar ini dengan teliti (gambar slip bisa saja terputar atau ada bayangan).
+Kembalikan HANYA JSON murni dengan struktur:
 {
   "member": "SUAMI" atau "ISTRI",
   "account": "OCBC" atau "BCA",
@@ -1850,14 +1905,10 @@ Kembalikan HANYA JSON murni (tanpa markdown code block) dengan struktur:
 Catatan:
 - Jika nama/perusahaan berkaitan dengan Panasonic atau Khaerul/Irul, gunakan member "SUAMI" dan account "OCBC".
 - Jika nama/perusahaan berkaitan dengan Raja Emas atau Kiki, gunakan member "ISTRI" dan account "BCA".
-- Masukkan setiap baris komponen pendapatan dan potongan secara lengkap (jangan ringkas menjadi 1 baris jika ada banyak item).
+- Masukkan setiap baris komponen pendapatan dan potongan secara lengkap.
 - Angka rupiah harus bilangan bulat tanpa titik pemisah ribuan.`;
 
             const rawText = await callGeminiSlipVision(activeKey, prompt, visionImages);
-            if (!rawText) {
-              throw new Error("Gemini 3.8 Flash tidak mengembalikan teks hasil bacaan");
-            }
-
             const jsonMatch = rawText.match(/\{[\s\S]*\}/);
             if (jsonMatch) {
               const parsed = JSON.parse(jsonMatch[0]);
@@ -1888,7 +1939,7 @@ Catatan:
           }
 
           if (!extracted && window.Tesseract) {
-            extracted = await runMultiAngleLocalOCR(dataUrl, statusEl);
+            extracted = await runMultiAngleLocalOCR(rawDataUrl, statusEl);
           }
 
           if (!extracted) {
@@ -1937,8 +1988,8 @@ Catatan:
               totalDeductions: extracted.totalDeductions,
               thp: extracted.thp,
               driveImageUrl: "",
-              pendingImageBase64: base64Data,
-              pendingImageMime: mimeType
+              pendingImageBase64: origBase64,
+              pendingImageMime: origMime
             };
             persistSlipObject(slipObj, false);
             closeModal("slip-modal");
