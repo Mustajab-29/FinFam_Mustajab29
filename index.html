@@ -994,7 +994,7 @@
             <form onsubmit="handleSaveGoogleSheetConfig(event)" class="space-y-3">
               <div>
                 <label for="gsheet-webhook-url" class="block text-[11px] font-bold text-slate-500 dark:text-zinc-400 mb-1">URL Web App Google Apps Script</label>
-                <input id="gsheet-webhook-url" type="url" value="https://script.google.com/macros/s/AKfycbyWzHnEyPa4q8kNoj2hOJhrDzw8SUDXzE8gTp9FrNNFe_bGosRl7pVd4VaajcAsS-HZ/exec" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-slate-900 dark:text-white" />
+                <input id="gsheet-webhook-url" type="url" value="https://script.google.com/macros/s/AKfycbwO5OiOxnK1duo1QP_ORASjrdG8lWcFcolG2kKAsFoJ3yOhF5368r2jsJMMdbjn6uA_/exec" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-slate-900 dark:text-white" />
               </div>
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-zinc-200 cursor-pointer">
@@ -1796,7 +1796,7 @@
         whatsapp: '+62 812-0000-0000',
         currencyFormat: 'IDR',
         autoSyncSheet: true,
-        sheetWebhookUrl: 'https://script.google.com/macros/s/AKfycbyWzHnEyPa4q8kNoj2hOJhrDzw8SUDXzE8gTp9FrNNFe_bGosRl7pVd4VaajcAsS-HZ/exec',
+        sheetWebhookUrl: 'https://script.google.com/macros/s/AKfycbwO5OiOxnK1duo1QP_ORASjrdG8lWcFcolG2kKAsFoJ3yOhF5368r2jsJMMdbjn6uA_/exec',
         lastSheetSync: ''
       },
       familySettings: {
@@ -1852,10 +1852,11 @@
     let promptModalCallback = null;
     let quickCategoryTarget = { typeSelectId: null, categoryInputId: null };
     let isSyncingSheet = false;
-    const LATEST_GSHEET_URL = 'https://script.google.com/macros/s/AKfycbyWzHnEyPa4q8kNoj2hOJhrDzw8SUDXzE8gTp9FrNNFe_bGosRl7pVd4VaajcAsS-HZ/exec';
+    const LATEST_GSHEET_URL = 'https://script.google.com/macros/s/AKfycbwO5OiOxnK1duo1QP_ORASjrdG8lWcFcolG2kKAsFoJ3yOhF5368r2jsJMMdbjn6uA_/exec';
     const LEGACY_GSHEET_URLS = new Set([
       'https://script.google.com/macros/s/AKfycbzfnXydPW5IgeHUmXb2P0e43zlhZkmssNMDvqB-d-jBWmvZzxZVfwJLDuwJx1NQPT8m/exec',
-      'https://script.google.com/macros/s/AKfycbwJraV6XSdwUKpYB4ZHWuWyhuVW3HE8myN9aYI0pkxhFn7CW2hFGTa9uJv2IeVbCn6r/exec'
+      'https://script.google.com/macros/s/AKfycbwJraV6XSdwUKpYB4ZHWuWyhuVW3HE8myN9aYI0pkxhFn7CW2hFGTa9uJv2IeVbCn6r/exec',
+      'https://script.google.com/macros/s/AKfycbyWzHnEyPa4q8kNoj2hOJhrDzw8SUDXzE8gTp9FrNNFe_bGosRl7pVd4VaajcAsS-HZ/exec'
     ]);
 
     function loadState() {
@@ -2364,6 +2365,7 @@
               : acc.code === 'CASH'
                 ? 'Dompet Tunai'
                 : acc.short;
+          const bankOwnerLabel = `${acc.short} - ${acc.owner || 'Keluarga'}`;
 
           return `
             <div class="flex items-center justify-between gap-2 ${checked ? '' : 'opacity-50'} transition-opacity">
@@ -2372,13 +2374,13 @@
                   type="checkbox"
                   ${checked ? 'checked' : ''}
                   onchange="toggleRunningBalanceAccount('${escapeHtml(acc.code)}', this.checked)"
-                  title="Tampilkan ${escapeHtml(displayLabel)} di Sisa Saldo Berjalan"
-                  aria-label="Hitung ${escapeHtml(displayLabel)} di Sisa Saldo Berjalan"
+                  title="Tampilkan ${escapeHtml(bankOwnerLabel)} di Sisa Saldo Berjalan"
+                  aria-label="Hitung ${escapeHtml(bankOwnerLabel)} di Sisa Saldo Berjalan"
                   class="w-3.5 h-3.5 rounded border-zinc-600 bg-zinc-800 text-violet-500 focus:ring-violet-500/40 focus:ring-offset-0 cursor-pointer shrink-0"
                 />
                 <button type="button" onclick="openAccountMutation('${escapeHtml(acc.code)}')" class="inline-flex items-center gap-1.5 text-zinc-300 hover:text-violet-300 truncate text-left transition">
                   <i data-lucide="${iconName}" class="w-3 h-3 ${iconColor} shrink-0"></i>
-                  <span class="truncate">${escapeHtml(displayLabel)}</span>
+                  <span class="truncate">${escapeHtml(bankOwnerLabel)}</span>
                 </button>
               </div>
               <span class="font-bold ${checked ? 'text-zinc-100' : 'text-zinc-500 line-through'} shrink-0">${formatIDR(bal)}</span>
@@ -4476,10 +4478,95 @@
 
     function saveShadowSalaryDrawer() {
       handleShadowGrossChange();
+      const period = getSelectedShadowPeriod();
+      const dateStr = `${period}-01`;
+      const sg = state.shadowGross;
+      const syncDate = new Date().toISOString().slice(0, 10);
+
+      // Bersihkan pos dana masuk otomatis dari pengaturan gaji bayangan pada periode ini sebelum disinkronkan ulang
+      state.shadowPlans = (state.shadowPlans || []).filter(
+        (item) => !((item.period || String(item.date || '').slice(0, 7)) === period && item.sourceKind === 'shadow_gross')
+      );
+
+      const grossEntries = [
+        {
+          id: `sh-gross-husband-${period}`,
+          period,
+          date: dateStr,
+          type: 'income',
+          sourceKind: 'shadow_gross',
+          title: 'Gaji Kotor Suami (Bayangan)',
+          account: 'OCBC',
+          amount: Number(sg.husband || 0)
+        },
+        {
+          id: `sh-gross-wife-${period}`,
+          period,
+          date: dateStr,
+          type: 'income',
+          sourceKind: 'shadow_gross',
+          title: 'Gaji Kotor Istri (Bayangan)',
+          account: 'BCA',
+          amount: Number(sg.wife || 0)
+        },
+        {
+          id: `sh-gross-other-${period}`,
+          period,
+          date: dateStr,
+          type: 'income',
+          sourceKind: 'shadow_gross',
+          title: 'Pemasukan Tambahan Lainnya (Bayangan)',
+          account: 'CASH',
+          amount: Number(sg.other || 0)
+        }
+      ].filter((entry) => entry.amount > 0);
+
+      grossEntries.forEach((entry) => {
+        state.shadowPlans.unshift(entry);
+      });
+
+      const totalGrossSaved = grossEntries.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+      const totalDeductionSaved = Number(sg.husbandDeduction || 0) + Number(sg.wifeDeduction || 0);
+
       saveState();
       toggleShadowSalaryDrawer(false);
+      renderSidebarSummary();
       renderShadowTab();
-      showToast('Komponen gaji & potongan bayangan disimpan.', 'success');
+
+      // Kirim catatan khusus dana masuk gaji kotor bayangan ke Google Sheet dan sinkronkan snapshot penuh
+      grossEntries.forEach((entry) => {
+        postPayloadToGoogleSheet({
+          action: 'append_shadow',
+          user: state.accountProfile?.displayName || 'Keluarga',
+          record: {
+            ...entry,
+            accountLabel: getAccountLabel(entry.account)
+          }
+        });
+      });
+
+      if (totalGrossSaved > 0) {
+        postPayloadToGoogleSheet({
+          action: 'append_tx',
+          user: state.accountProfile?.displayName || 'Keluarga',
+          record: {
+            date: syncDate,
+            typeLabel: 'Pemasukan',
+            category: 'Gaji Kotor Bayangan',
+            accountLabel: 'Catatan Bayangan (OCBC / BCA / Tunai)',
+            note: `Periode ${period} • Potongan bayangan: ${formatIDR(totalDeductionSaved)}`,
+            amount: totalGrossSaved
+          }
+        });
+      }
+
+      syncAllDataToGoogleSheet(true);
+      showToast(
+        totalGrossSaved > 0
+          ? `Gaji kotor (${formatIDR(totalGrossSaved)}) tersimpan sebagai dana masuk periode ${period} & dikirim ke Google Sheet.`
+          : 'Komponen gaji & potongan bayangan diperbarui.',
+        'success'
+      );
     }
 
     function syncShadowGrossFromLatestSlips() {
@@ -4515,7 +4602,7 @@
       const amount = parseRupiahInput(document.getElementById('sh-amount')?.value);
       if (!title || amount <= 0) return;
 
-      state.shadowPlans.unshift({
+      const shadowItem = {
         id: 'sh-' + Date.now(),
         period: date.slice(0, 7),
         type,
@@ -4523,30 +4610,48 @@
         title,
         account,
         amount
-      });
+      };
+      state.shadowPlans.unshift(shadowItem);
       saveState();
       document.getElementById('sh-title').value = '';
       setRupiahInputValue(document.getElementById('sh-amount'), 0);
       renderSidebarSummary();
       renderShadowTab();
       showToast('Pos bayangan ditambahkan.', 'success');
+
+      postPayloadToGoogleSheet({
+        action: 'append_shadow',
+        user: state.accountProfile?.displayName || 'Keluarga',
+        record: {
+          ...shadowItem,
+          accountLabel: getAccountLabel(account)
+        }
+      });
     }
 
+    /**
+     * Membuka modal edit untuk pos bayangan yang dipilih.
+     */
     function openEditShadowItemModal(id) {
       const item = (state.shadowPlans || []).find((s) => s.id === id);
       const modal = document.getElementById('edit-shadow-item-modal');
       if (!item || !modal) return;
+
       populateAccountSelects();
       document.getElementById('edit-sh-id').value = item.id;
       document.getElementById('edit-sh-title').value = item.title || '';
       document.getElementById('edit-sh-type').value = item.type || 'expense';
       document.getElementById('edit-sh-account').value = item.account || 'OCBC';
       setRupiahInputValue(document.getElementById('edit-sh-amount'), item.amount || 0);
+
       modal.classList.remove('hidden');
       modal.classList.add('flex');
       enhanceRupiahInputs(modal);
     }
 
+    /**
+     * Menutup modal edit pos bayangan.
+     */
     function closeEditShadowItemModal() {
       const modal = document.getElementById('edit-shadow-item-modal');
       if (!modal) return;
@@ -4565,6 +4670,7 @@
         item.amount = parseRupiahInput(document.getElementById('edit-sh-amount')?.value);
         saveState();
         renderShadowTab();
+        syncAllDataToGoogleSheet(true);
         showToast('Pos bayangan diperbarui.', 'success');
       }
       closeEditShadowItemModal();
@@ -4575,6 +4681,7 @@
       saveState();
       renderSidebarSummary();
       renderShadowTab();
+      syncAllDataToGoogleSheet(true);
       showToast('Pos bayangan dihapus.', 'info');
     }
 
@@ -4599,6 +4706,7 @@
       saveState();
       renderSidebarSummary();
       renderShadowTab();
+      syncAllDataToGoogleSheet(true);
       showToast(`${prevItems.length} pos disalin dari ${prevPeriod}.`, 'success');
     }
 
@@ -4625,6 +4733,7 @@
       saveState();
       renderSidebarSummary();
       renderShadowTab();
+      syncAllDataToGoogleSheet(true);
       showToast(`Pos diterapkan ke seluruh 12 bulan tahun ${year}.`, 'success');
     }
 
@@ -4634,36 +4743,61 @@
       saveState();
       renderSidebarSummary();
       renderShadowTab();
+      syncAllDataToGoogleSheet(true);
       showToast(`Pos bayangan periode ${period} dikosongkan.`, 'info');
     }
 
+    /**
+     * Membuka modal pemilihan cicilan aktif untuk ditarik ke Catatan Bayangan.
+     */
     function openImportDebtsModal() {
       const modal = document.getElementById('import-debts-modal');
-      const box = document.getElementById('import-debts-checklist');
-      const sub = document.getElementById('import-debts-subtitle');
-      if (!modal || !box) return;
+      const checklist = document.getElementById('import-debts-checklist');
+      const subtitle = document.getElementById('import-debts-subtitle');
+      if (!modal || !checklist) return;
+
       populateAccountSelects();
       const period = getSelectedShadowPeriod();
-      if (sub) sub.textContent = `Periode tujuan: ${period}`;
+      if (subtitle) {
+        subtitle.textContent = `Tambahkan cicilan aktif ke rencana bayangan periode ${period}`;
+      }
 
       const activeDebts = (state.debts || []).filter((d) => !d.settledPermanent);
-      box.innerHTML = activeDebts.length
-        ? activeDebts.map((d) => `
-            <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 cursor-pointer text-xs">
-              <span class="flex items-center gap-2 min-w-0">
-                <input type="checkbox" checked value="${escapeHtml(d.id)}" onchange="updateImportDebtsSummary()" class="import-debt-cb rounded text-amber-600 focus:ring-amber-500" />
-                <span class="font-bold text-slate-800 dark:text-zinc-100 truncate">${escapeHtml(d.title)}</span>
-              </span>
-              <span class="font-extrabold text-rose-600 dark:text-rose-400 shrink-0">${formatIDR(d.monthlyAmount)}</span>
-            </label>
-          `).join('')
-        : `<p class="text-xs text-slate-500 text-center py-4">Tidak ada cicilan aktif.</p>`;
+      if (!activeDebts.length) {
+        checklist.innerHTML = `<p class="text-xs text-slate-500 dark:text-zinc-400 py-4 text-center">Belum ada cicilan aktif yang tersedia untuk ditarik.</p>`;
+        updateImportDebtsSummary();
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        return;
+      }
+
+      checklist.innerHTML = activeDebts.map((d) => `
+        <label class="p-3 rounded-2xl bg-slate-50 dark:bg-zinc-900/70 border border-slate-200/80 dark:border-zinc-800 flex items-center justify-between gap-3 cursor-pointer">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <input
+              type="checkbox"
+              checked
+              data-import-debt-id="${escapeHtml(d.id)}"
+              onchange="updateImportDebtsSummary()"
+              class="import-debt-checkbox rounded text-amber-600 focus:ring-amber-500"
+            />
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-slate-900 dark:text-white truncate">${escapeHtml(d.title)}</p>
+              <p class="text-[11px] text-slate-500 dark:text-zinc-400">${escapeHtml(d.category || 'Cicilan')} • Jatuh tempo: ${escapeHtml(d.dueDate || '-')}</p>
+            </div>
+          </div>
+          <span class="text-xs font-display font-extrabold text-rose-600 dark:text-rose-400 shrink-0">${formatIDR(d.monthlyAmount)}</span>
+        </label>
+      `).join('');
 
       updateImportDebtsSummary();
       modal.classList.remove('hidden');
       modal.classList.add('flex');
     }
 
+    /**
+     * Menutup modal tarik cicilan ke Catatan Bayangan.
+     */
     function closeImportDebtsModal() {
       const modal = document.getElementById('import-debts-modal');
       if (!modal) return;
@@ -4671,114 +4805,69 @@
       modal.classList.remove('flex');
     }
 
+    /**
+     * Mencetak status centang semua cicilan di modal impor.
+     */
     function toggleSelectAllImportDebts(checked) {
-      document.querySelectorAll('.import-debt-cb').forEach((cb) => {
-        cb.checked = checked;
+      document.querySelectorAll('.import-debt-checkbox').forEach((cb) => {
+        cb.checked = Boolean(checked);
       });
       updateImportDebtsSummary();
     }
 
+    /**
+     * Memperbarui ringkasan jumlah dan total nominal cicilan terpilih.
+     */
     function updateImportDebtsSummary() {
-      const checked = Array.from(document.querySelectorAll('.import-debt-cb:checked'));
-      const el = document.getElementById('import-debts-selected-summary');
-      if (el) el.textContent = `${checked.length} dipilih`;
+      const summaryEl = document.getElementById('import-debts-selected-summary');
+      if (!summaryEl) return;
+      const selectedIds = Array.from(document.querySelectorAll('.import-debt-checkbox:checked'))
+        .map((cb) => cb.dataset.importDebtId);
+      const selectedDebts = (state.debts || []).filter((d) => selectedIds.includes(d.id));
+      const totalAmt = selectedDebts.reduce((s, d) => s + Number(d.monthlyAmount || 0), 0);
+      summaryEl.textContent = `${selectedDebts.length} dipilih (${formatIDR(totalAmt)})`;
     }
 
+    /**
+     * Memasukkan cicilan terpilih sebagai pos pengeluaran pada Catatan Bayangan.
+     */
     function confirmImportSelectedDebts() {
-      const checkedIds = new Set(Array.from(document.querySelectorAll('.import-debt-cb:checked')).map((cb) => cb.value));
-      const acc = document.getElementById('import-debts-default-account')?.value || 'OCBC';
+      const selectedIds = Array.from(document.querySelectorAll('.import-debt-checkbox:checked'))
+        .map((cb) => cb.dataset.importDebtId);
+      const selected = (state.debts || []).filter((d) => selectedIds.includes(d.id));
+
+      if (!selected.length) {
+        showToast('Pilih minimal satu cicilan untuk ditarik.', 'error');
+        return;
+      }
+
       const period = getSelectedShadowPeriod();
-      const selected = (state.debts || []).filter((d) => checkedIds.has(d.id));
-      selected.forEach((d) => {
+      const defaultAccount = document.getElementById('import-debts-default-account')?.value || 'OCBC';
+
+      selected.forEach((d, idx) => {
+        const dueDayMatch = String(d.dueDate || '').match(/\d{1,2}/);
+        const dayNum = dueDayMatch
+          ? Math.max(1, Math.min(28, Number(dueDayMatch[0])))
+          : 1;
+        const dateStr = `${period}-${String(dayNum).padStart(2, '0')}`;
+
         state.shadowPlans.unshift({
-          id: 'sh-debt-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+          id: 'sh-debt-' + Date.now() + '-' + idx + '-' + Math.random().toString(36).slice(2, 5),
           period,
+          date: dateStr,
           type: 'expense',
-          date: `${period}-01`,
-          title: `Cicilan: ${d.title}`,
-          account: acc,
+          title: `${d.title} (${d.category || 'Cicilan'})`,
+          account: defaultAccount,
           amount: Number(d.monthlyAmount || 0)
         });
       });
+
       saveState();
       closeImportDebtsModal();
       renderSidebarSummary();
       renderShadowTab();
+      syncAllDataToGoogleSheet(true);
       showToast(`${selected.length} cicilan ditarik ke catatan bayangan.`, 'success');
-    }
-
-    // ==================== AKUN, PROFIL & GOOGLE SHEETS ====================
-    function handleSaveAccountProfile(event) {
-      event.preventDefault();
-      state.accountProfile.displayName = (document.getElementById('acc-display-name')?.value || '').trim();
-      state.accountProfile.username = (document.getElementById('acc-username')?.value || '').trim();
-      state.accountProfile.email = (document.getElementById('acc-email')?.value || '').trim();
-      state.accountProfile.whatsapp = (document.getElementById('acc-whatsapp')?.value || '').trim();
-      saveState();
-      syncTopbarUserInitials();
-      syncAllDataToGoogleSheet(true);
-      showToast('Profil keluarga disimpan.', 'success');
-    }
-
-    function handleSaveInitialBalances(event) {
-      event.preventDefault();
-      state.initialBalances.OCBC = parseRupiahInput(document.getElementById('init-bal-ocbc')?.value);
-      state.initialBalances.BCA = parseRupiahInput(document.getElementById('init-bal-bca')?.value);
-      state.initialBalances.CASH = parseRupiahInput(document.getElementById('init-bal-cash')?.value);
-      saveState();
-      renderAll();
-      syncAllDataToGoogleSheet(true);
-      showToast('Saldo awal rekening utama diperbarui.', 'success');
-    }
-
-    function handleAddUserAccount(event) {
-      event.preventDefault();
-      const name = (document.getElementById('new-acc-name')?.value || '').trim();
-      const username = (document.getElementById('new-acc-username')?.value || '').trim();
-      const role = (document.getElementById('new-acc-role')?.value || 'Anggota Keluarga').trim();
-      const access = document.getElementById('new-acc-access')?.value || 'Catat Kas';
-      const password = (document.getElementById('new-acc-password')?.value || '').trim();
-
-      if (!name || !username || password.length < 4) {
-        showToast('Isi nama, username, dan password minimal 4 karakter.', 'error');
-        return;
-      }
-
-      const newUser = {
-        id: 'mem-' + Date.now(),
-        name,
-        username,
-        role,
-        access,
-        password,
-        isAdmin: access === 'Penuh',
-        active: true
-      };
-      state.familySettings.members.push(newUser);
-      saveState();
-      document.getElementById('new-acc-name').value = '';
-      document.getElementById('new-acc-username').value = '';
-      document.getElementById('new-acc-role').value = '';
-      document.getElementById('new-acc-password').value = '';
-      renderAccountTab();
-      refreshIcons();
-      showToast(`Akun "${name}" berhasil ditambahkan.`, 'success');
-
-      postPayloadToGoogleSheet({
-        action: 'append_account',
-        user: state.accountProfile?.displayName || 'Keluarga',
-        record: newUser
-      });
-    }
-
-    function updateMemberAccess(id, access) {
-      const m = (state.familySettings?.members || []).find((u) => u.id === id);
-      if (!m) return;
-      m.access = access;
-      saveState();
-      renderAccountTab();
-      syncAllDataToGoogleSheet(true);
-      showToast('Hak akses diperbarui.', 'success');
     }
 
     function toggleMemberAdmin(id) {
@@ -4786,9 +4875,11 @@
       if (!m) return;
       m.isAdmin = !m.isAdmin;
       saveState();
-      renderAccountTab();
+      closeImportDebtsModal();
+      renderSidebarSummary();
+      renderShadowTab();
       syncAllDataToGoogleSheet(true);
-      showToast('Status admin diperbarui.', 'success');
+      showToast(`${selected.length} cicilan ditarik ke catatan bayangan.`, 'success');
     }
 
     function changeMemberPassword(id) {
@@ -4929,6 +5020,15 @@
           dueDate: rc.dueDate,
           settled: Boolean(rc.settled)
         })),
+        shadowPlans: (state.shadowPlans || []).map((shw) => ({
+          period: shw.period || String(shw.date || '').slice(0, 7),
+          date: shw.date || '',
+          type: shw.type || 'expense',
+          title: shw.title || '',
+          account: shw.account || 'OCBC',
+          accountLabel: getAccountLabel(shw.account),
+          amount: Number(shw.amount || 0)
+        })),
         cardsAndWallets,
         userAccounts: state.familySettings?.members || []
       };
@@ -4994,6 +5094,9 @@
             }
             if ((!state.receivables || !state.receivables.length) && Array.isArray(d.receivables) && d.receivables.length) {
               state.receivables = d.receivables;
+            }
+            if ((!state.shadowPlans || !state.shadowPlans.length) && Array.isArray(d.shadowPlans) && d.shadowPlans.length) {
+              state.shadowPlans = d.shadowPlans;
             }
           }
         }
