@@ -1791,7 +1791,7 @@
       includedRunningBalanceAccounts: {},
       accountProfile: {
         displayName: 'Keluarga Mustajab',
-        username: 'finfam mustajab',
+        username: 'kiki.putriani',
         email: 'keluarga.mustajab@example.com',
         whatsapp: '+62 812-0000-0000',
         currencyFormat: 'IDR',
@@ -1858,6 +1858,10 @@
       'https://script.google.com/macros/s/AKfycbwJraV6XSdwUKpYB4ZHWuWyhuVW3HE8myN9aYI0pkxhFn7CW2hFGTa9uJv2IeVbCn6r/exec',
       'https://script.google.com/macros/s/AKfycbyWzHnEyPa4q8kNoj2hOJhrDzw8SUDXzE8gTp9FrNNFe_bGosRl7pVd4VaajcAsS-HZ/exec'
     ]);
+    const DEFAULT_MEMBER_PASSWORDS = {
+      'mem-1': '1234',
+      'mem-2': '1234'
+    };
 
     function loadState() {
       try {
@@ -1906,11 +1910,15 @@
             ...defaultState.familySettings,
             ...(parsed.familySettings || {}),
             members: Array.isArray(parsed.familySettings?.members) && parsed.familySettings.members.length
-              ? parsed.familySettings.members.map((m, idx) => ({
-                  ...m,
-                  username: m.username || (idx === 0 ? (parsed.accountProfile?.username || 'finfam mustajab') : ''),
-                  isAdmin: typeof m.isAdmin === 'boolean' ? m.isAdmin : m.access === 'Penuh'
-                }))
+              ? parsed.familySettings.members.map((m, idx) => {
+                  const fallbackPwd = DEFAULT_MEMBER_PASSWORDS[m.id] || (idx === 0 ? '1234' : '');
+                  return {
+                    ...m,
+                    username: m.username || (idx === 0 ? (parsed.accountProfile?.username || 'kiki.putriani') : ''),
+                    password: String(m.password || '').trim() || fallbackPwd,
+                    isAdmin: typeof m.isAdmin === 'boolean' ? m.isAdmin : m.access === 'Penuh'
+                  };
+                })
               : JSON.parse(JSON.stringify(defaultState.familySettings.members)),
             registrationRequests: Array.isArray(parsed.familySettings?.registrationRequests) ? parsed.familySettings.registrationRequests : [],
             customCategories: {
@@ -2102,7 +2110,85 @@
       refreshIcons();
     }
 
-    function handleLogin(event) {
+    /**
+     * Memperbarui state dan tampilan aplikasi setelah kredensial terverifikasi.
+     */
+    function completeUserLogin(matchedUser, fallbackUsername = '') {
+      const expectedPassword = String(matchedUser.password || '').trim() || DEFAULT_MEMBER_PASSWORDS[matchedUser.id] || '1234';
+      matchedUser.password = expectedPassword;
+      state.activeUserId = matchedUser.id;
+      state.activeAccessRole = matchedUser.access || 'Penuh';
+      state.accountProfile.displayName = matchedUser.name || fallbackUsername || 'Keluarga Mustajab';
+      state.accountProfile.username = matchedUser.username || fallbackUsername;
+      state.isLoggedIn = true;
+
+      saveState();
+      syncAuthScreens();
+      renderAll();
+      showToast(`Selamat datang, ${state.accountProfile.displayName}!`, 'success');
+    }
+
+    /**
+     * Menarik daftar akun pengguna dari Google Spreadsheet dengan batas waktu cepat
+     * agar proses login tidak tertahan apabila koneksi/endpoint lambat.
+     */
+    async function pullAccountsFromSheetIfAvailable(timeoutMs = 1500) {
+      const url = getGoogleSheetWebhookUrl();
+      if (!url) return;
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+      try {
+        const pullUrl = url.includes('?') ? `${url}&mode=pull` : `${url}?mode=pull`;
+        const res = await fetch(pullUrl, {
+          method: 'GET',
+          signal: controller ? controller.signal : undefined
+        });
+        if (!res.ok) return;
+        const json = await res.json();
+        const remoteAccounts = json?.data?.userAccounts;
+        if (Array.isArray(remoteAccounts) && remoteAccounts.length) {
+          const localMembers = state.familySettings?.members || [];
+          remoteAccounts.forEach((ra) => {
+            const uname = String(ra.username || '').trim().toLowerCase();
+            if (!uname) return;
+            const idx = localMembers.findIndex(
+              (m) => String(m.username || '').trim().toLowerCase() === uname || m.id === ra.id
+            );
+            const normalizedAccount = {
+              id: ra.id || ('gs-mem-' + uname),
+              name: ra.name || uname,
+              username: ra.username,
+              role: ra.role || 'Anggota Keluarga',
+              access: ra.access || 'Catat Kas',
+              password: String(ra.password || '').trim() || DEFAULT_MEMBER_PASSWORDS[ra.id] || '',
+              isAdmin: Boolean(ra.isAdmin),
+              active: ra.active !== false
+            };
+            if (idx >= 0) {
+              localMembers[idx] = {
+                ...localMembers[idx],
+                ...normalizedAccount,
+                password: normalizedAccount.password || localMembers[idx].password || ''
+              };
+            } else {
+              localMembers.push(normalizedAccount);
+            }
+          });
+          state.familySettings.members = localMembers;
+          saveState();
+        }
+      } catch (err) {
+        console.warn('Tidak dapat menarik daftar akun dari Google Sheet:', err);
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
+    /**
+     * Memvalidasi kredensial login secara instan terhadap akun terdaftar lokal,
+     * lalu mencoba menyegarkan daftar akun dari Google Sheet secara latar belakang.
+     */
+    async function handleLogin(event) {
       event.preventDefault();
       const usernameInput = (document.getElementById('login-username')?.value || '').trim();
       const passwordInput = (document.getElementById('login-password')?.value || '').trim();
@@ -2111,47 +2197,39 @@
         return;
       }
 
-      const members = state.familySettings?.members || [];
-      const matchedUser = members.find(
-        (m) => String(m.username || '').trim().toLowerCase() === usernameInput.toLowerCase()
-          || String(m.name || '').trim().toLowerCase() === usernameInput.toLowerCase()
-      );
+      const findMatchedUser = () => {
+        const members = state.familySettings?.members || [];
+        return members.find(
+          (m) => String(m.username || '').trim().toLowerCase() === usernameInput.toLowerCase()
+            || String(m.name || '').trim().toLowerCase() === usernameInput.toLowerCase()
+        );
+      };
 
-      if (matchedUser && matchedUser.password && matchedUser.password !== passwordInput) {
-        showToast('Password akun tidak sesuai.', 'error');
+      let matchedUser = findMatchedUser();
+      if (!matchedUser) {
+        await pullAccountsFromSheetIfAvailable(1800);
+        matchedUser = findMatchedUser();
+      } else {
+        pullAccountsFromSheetIfAvailable(1800);
+      }
+
+      if (!matchedUser) {
+        showToast('Username tidak terdaftar. Gunakan akun terdaftar (cth: kiki.putriani / 1234).', 'error');
         return;
       }
 
-      if (matchedUser) {
-        state.activeUserId = matchedUser.id;
-        state.activeAccessRole = matchedUser.access || 'Penuh';
-        state.accountProfile.displayName = matchedUser.name;
-        state.accountProfile.username = matchedUser.username || usernameInput;
-      } else {
-        const createdId = 'mem-' + Date.now();
-        const inferredName = usernameInput.replace(/[._-]+/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase());
-        const isFirstUser = members.length === 0;
-        members.push({
-          id: createdId,
-          name: inferredName || usernameInput,
-          username: usernameInput,
-          role: isFirstUser ? 'Admin Utama' : 'Anggota Keluarga',
-          access: isFirstUser ? 'Penuh' : 'Catat Kas',
-          password: passwordInput,
-          isAdmin: isFirstUser,
-          active: true
-        });
-        state.activeUserId = createdId;
-        state.activeAccessRole = isFirstUser ? 'Penuh' : 'Catat Kas';
-        state.accountProfile.displayName = inferredName || usernameInput;
-        state.accountProfile.username = usernameInput;
+      if (matchedUser.active === false) {
+        showToast('Akun ini sedang dinonaktifkan.', 'error');
+        return;
       }
 
-      state.isLoggedIn = true;
-      saveState();
-      syncAuthScreens();
-      renderAll();
-      showToast(`Selamat datang, ${state.accountProfile.displayName}!`, 'success');
+      const expectedPassword = String(matchedUser.password || '').trim() || DEFAULT_MEMBER_PASSWORDS[matchedUser.id] || '';
+      if (!expectedPassword || expectedPassword !== passwordInput) {
+        showToast('Password salah. Silakan periksa kembali password Anda.', 'error');
+        return;
+      }
+
+      completeUserLogin(matchedUser, usernameInput);
     }
 
     function handleLogout() {
