@@ -1504,10 +1504,11 @@ function doGet(e) {
     <div id="payslip-modal" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm">
       <div class="bg-white dark:bg-slate-900 w-full max-w-2xl rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[92vh] overflow-y-auto">
         <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
-          <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Buat Rincian Slip Gaji</h3>
+          <h3 id="payslip-modal-title" class="text-base font-extrabold text-slate-900 dark:text-white">Buat Rincian Slip Gaji</h3>
           <button onclick="closeModal('payslip-modal')" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
         </div>
         <form onsubmit="savePayslip(event)" class="space-y-4 mt-4">
+          <input type="hidden" id="ps-id">
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Penerima Gaji</label>
@@ -1563,13 +1564,13 @@ function doGet(e) {
             <div class="flex flex-col gap-1.5">
               <label class="flex items-center gap-2 text-xs cursor-pointer">
                 <input type="checkbox" id="ps-auto-tx" checked class="rounded text-brand-600">
-                <span>Otomatis catat sebagai Pemasukan ke:</span>
+                <span id="ps-auto-tx-label">Otomatis catat sebagai Pemasukan ke:</span>
               </label>
               <select id="ps-target-wallet" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-800 text-white border border-slate-700"></select>
             </div>
           </div>
 
-          <button type="submit" class="w-full py-3 bg-brand-600 hover:bg-brand-700 text-white rounded-xl font-bold text-sm shadow-lg">Simpan Slip Gaji</button>
+          <button type="submit" id="ps-submit-btn" class="w-full py-3 bg-brand-600 hover:bg-brand-700 text-white rounded-xl font-bold text-sm shadow-lg">Simpan Slip Gaji</button>
         </form>
       </div>
     </div>
@@ -3346,7 +3347,7 @@ function doGet(e) {
       }
 
       appState.transactions.push({
-        id: 'tx_tf_' + Date.now(),
+        id: 'tf_' + Date.now(),
         type: 'transfer',
         amount,
         fee,
@@ -3364,7 +3365,22 @@ function doGet(e) {
       showToast('Transfer antar dompet berhasil dicatat!', 'success');
     }
 
-    // 12. SLIP GAJI (PAYSLIP) DYNAMIC ROWS
+    // 12. PAYSLIP GENERATOR (KALKULATOR & ARSIP SLIP GAJI)
+    function updatePayslipDefaults() {
+      const user = document.getElementById('ps-user').value;
+      const profile = USER_PROFILES[user] || USER_PROFILES.Suami;
+      document.getElementById('ps-company').value = profile.company;
+
+      const walletSelect = document.getElementById('ps-target-wallet');
+      if (walletSelect && appState.wallets.some(w => w.id === profile.defaultWalletId)) {
+        walletSelect.value = profile.defaultWalletId;
+      }
+
+      currentPayslipForm.incomeItems = profile.incomeItems.map(label => ({ label, amount: 0 }));
+      currentPayslipForm.deductionItems = profile.deductionItems.map(label => ({ label, amount: 0 }));
+      renderPayslipRows();
+    }
+
     function renderPayslipRows() {
       const incContainer = document.getElementById('ps-income-rows');
       const dedContainer = document.getElementById('ps-deduction-rows');
@@ -3372,17 +3388,17 @@ function doGet(e) {
 
       incContainer.innerHTML = currentPayslipForm.incomeItems.map((item, idx) => `
         <div class="flex items-center gap-1.5">
-          <input type="text" value="${item.label.replace(/"/g, '&quot;')}" oninput="currentPayslipForm.incomeItems[${idx}].label = this.value" placeholder="Nama Pendapatan" class="flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800/60">
-          <input type="text" inputmode="numeric" value="${formatNumberDots(item.amount)}" oninput="updatePayslipRowAmount('income', ${idx}, this)" placeholder="0" class="w-28 px-2.5 py-1.5 text-xs font-mono font-bold text-right rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800/60">
-          <button type="button" onclick="removePayslipRow('income', ${idx})" class="p-1 text-slate-400 hover:text-rose-500" title="Hapus baris"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+          <input type="text" value="${(item.label || '').replace(/"/g, '&quot;')}" oninput="updatePayslipRowLabel('income', ${idx}, this.value)" placeholder="Nama Pendapatan" class="flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-800 border border-emerald-200/80 dark:border-slate-700">
+          <input type="text" inputmode="numeric" value="${formatNumberDots(item.amount)}" oninput="updatePayslipRowAmount('income', ${idx}, this)" placeholder="0" class="w-28 sm:w-32 px-2.5 py-1.5 text-xs font-mono font-bold text-right rounded-lg bg-white dark:bg-slate-800 border border-emerald-200/80 dark:border-slate-700">
+          <button type="button" onclick="removePayslipRow('income', ${idx})" class="p-1 text-slate-400 hover:text-rose-500 shrink-0" title="Hapus Baris"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
         </div>
       `).join('');
 
       dedContainer.innerHTML = currentPayslipForm.deductionItems.map((item, idx) => `
         <div class="flex items-center gap-1.5">
-          <input type="text" value="${item.label.replace(/"/g, '&quot;')}" oninput="currentPayslipForm.deductionItems[${idx}].label = this.value" placeholder="Nama Potongan" class="flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800/60">
-          <input type="text" inputmode="numeric" value="${formatNumberDots(item.amount)}" oninput="updatePayslipRowAmount('deduction', ${idx}, this)" placeholder="0" class="w-28 px-2.5 py-1.5 text-xs font-mono font-bold text-right rounded-lg bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800/60">
-          <button type="button" onclick="removePayslipRow('deduction', ${idx})" class="p-1 text-slate-400 hover:text-rose-500" title="Hapus baris"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+          <input type="text" value="${(item.label || '').replace(/"/g, '&quot;')}" oninput="updatePayslipRowLabel('deduction', ${idx}, this.value)" placeholder="Nama Potongan" class="flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-800 border border-rose-200/80 dark:border-slate-700">
+          <input type="text" inputmode="numeric" value="${formatNumberDots(item.amount)}" oninput="updatePayslipRowAmount('deduction', ${idx}, this)" placeholder="0" class="w-28 sm:w-32 px-2.5 py-1.5 text-xs font-mono font-bold text-right rounded-lg bg-white dark:bg-slate-800 border border-rose-200/80 dark:border-slate-700">
+          <button type="button" onclick="removePayslipRow('deduction', ${idx})" class="p-1 text-slate-400 hover:text-rose-500 shrink-0" title="Hapus Baris"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
         </div>
       `).join('');
 
@@ -3390,8 +3406,8 @@ function doGet(e) {
       lucide.createIcons();
     }
 
-    function addPayslipRow(section) {
-      if (section === 'income') {
+    function addPayslipRow(kind) {
+      if (kind === 'income') {
         currentPayslipForm.incomeItems.push({ label: '', amount: 0 });
       } else {
         currentPayslipForm.deductionItems.push({ label: '', amount: 0 });
@@ -3399,8 +3415,8 @@ function doGet(e) {
       renderPayslipRows();
     }
 
-    function removePayslipRow(section, idx) {
-      if (section === 'income') {
+    function removePayslipRow(kind, idx) {
+      if (kind === 'income') {
         currentPayslipForm.incomeItems.splice(idx, 1);
       } else {
         currentPayslipForm.deductionItems.splice(idx, 1);
@@ -3408,33 +3424,119 @@ function doGet(e) {
       renderPayslipRows();
     }
 
-    function updatePayslipRowAmount(section, idx, el) {
-      const num = formatCurrencyInput(el);
-      if (section === 'income' && currentPayslipForm.incomeItems[idx]) {
-        currentPayslipForm.incomeItems[idx].amount = num;
-      } else if (section === 'deduction' && currentPayslipForm.deductionItems[idx]) {
-        currentPayslipForm.deductionItems[idx].amount = num;
+    function updatePayslipRowLabel(kind, idx, val) {
+      if (kind === 'income' && currentPayslipForm.incomeItems[idx]) {
+        currentPayslipForm.incomeItems[idx].label = val;
+      } else if (kind === 'deduction' && currentPayslipForm.deductionItems[idx]) {
+        currentPayslipForm.deductionItems[idx].label = val;
+      }
+    }
+
+    function updatePayslipRowAmount(kind, idx, inputEl) {
+      const val = formatCurrencyInput(inputEl);
+      if (kind === 'income' && currentPayslipForm.incomeItems[idx]) {
+        currentPayslipForm.incomeItems[idx].amount = val;
+      } else if (kind === 'deduction' && currentPayslipForm.deductionItems[idx]) {
+        currentPayslipForm.deductionItems[idx].amount = val;
       }
       calcPayslipPreview();
     }
 
-    function updatePayslipDefaults() {
-      const selectedUser = document.getElementById('ps-user').value;
-      const profile = USER_PROFILES[selectedUser];
-      if (profile) {
-        document.getElementById('ps-company').value = profile.company;
-        const walletSelect = document.getElementById('ps-target-wallet');
-        if (walletSelect && appState.wallets.some(w => w.id === profile.defaultWalletId)) {
-          walletSelect.value = profile.defaultWalletId;
-        }
-        currentPayslipForm.incomeItems = (profile.incomeItems || []).map(label => ({ label, amount: 0 }));
-        currentPayslipForm.deductionItems = (profile.deductionItems || []).map(label => ({ label, amount: 0 }));
-        renderPayslipRows();
-      }
-    }
-
-    function openPayslipModal() {
+    function openPayslipModal(editId = null) {
       populateSelectOptions();
+      const idInput = document.getElementById('ps-id');
+      const titleEl = document.getElementById('payslip-modal-title');
+      const submitBtn = document.getElementById('ps-submit-btn');
+      const autoTxLabel = document.getElementById('ps-auto-tx-label');
+      const autoTxCheckbox = document.getElementById('ps-auto-tx');
+
+      if (editId) {
+        const slip = appState.slips.find(s => s.id === editId);
+        if (slip) {
+          idInput.value = slip.id;
+          titleEl.textContent = 'Edit Rincian Slip Gaji';
+          submitBtn.textContent = 'Simpan Perubahan Slip Gaji';
+
+          document.getElementById('ps-user').value = slip.user || appState.currentUser;
+          document.getElementById('ps-company').value = slip.company || '';
+          document.getElementById('ps-date').value = slip.date || new Date().toISOString().slice(0, 10);
+
+          // Muat item pendapatan (mendukung format dinamis baru maupun format lama)
+          if (Array.isArray(slip.incomeItems) && slip.incomeItems.length > 0) {
+            currentPayslipForm.incomeItems = slip.incomeItems.map(i => ({
+              label: i.label || '',
+              amount: Number(i.amount) || 0
+            }));
+          } else {
+            const legacyInc = [
+              { label: 'Gaji Pokok', amount: Number(slip.basic) || 0 },
+              { label: 'Tunjangan', amount: Number(slip.allowance) || 0 },
+              { label: 'Uang Makan & Transport', amount: Number(slip.meal) || 0 },
+              { label: 'Bonus / Lembur', amount: Number(slip.bonus) || 0 }
+            ].filter(i => i.amount > 0);
+            currentPayslipForm.incomeItems = legacyInc.length > 0
+              ? legacyInc
+              : [{ label: 'Gaji Pokok', amount: Number(slip.gross ?? slip.totalIncome) || 0 }];
+          }
+
+          // Muat item potongan (mendukung format dinamis baru maupun format lama)
+          if (Array.isArray(slip.deductionItems) && slip.deductionItems.length > 0) {
+            currentPayslipForm.deductionItems = slip.deductionItems.map(i => ({
+              label: i.label || '',
+              amount: Number(i.amount) || 0
+            }));
+          } else {
+            const legacyDed = [
+              { label: 'BPJS Kesehatan & TK', amount: Number(slip.bpjs) || 0 },
+              { label: 'PPh 21', amount: Number(slip.tax) || 0 },
+              { label: 'Pinjaman / Potongan Lain', amount: (Number(slip.loan) || 0) + (Number(slip.otherDed) || 0) }
+            ].filter(i => i.amount > 0);
+            currentPayslipForm.deductionItems = legacyDed.length > 0
+              ? legacyDed
+              : (Number(slip.deductions ?? slip.totalDeduction) > 0
+                  ? [{ label: 'Total Potongan', amount: Number(slip.deductions ?? slip.totalDeduction) || 0 }]
+                  : []);
+          }
+
+          // Cek transaksi pemasukan terkait (jika ada) untuk pre-select dompet
+          const linkedTx = slip.linkedTxId
+            ? appState.transactions.find(t => t.id === slip.linkedTxId)
+            : appState.transactions.find(t =>
+                t.type === 'income' &&
+                t.category === 'Gaji Bulanan' &&
+                t.date === slip.date &&
+                t.user === slip.user &&
+                (t.note || '').includes(slip.company || '')
+              );
+
+          const walletSelect = document.getElementById('ps-target-wallet');
+          if (linkedTx && walletSelect && appState.wallets.some(w => w.id === linkedTx.walletId)) {
+            walletSelect.value = linkedTx.walletId;
+          } else if (slip.walletId && walletSelect && appState.wallets.some(w => w.id === slip.walletId)) {
+            walletSelect.value = slip.walletId;
+          } else {
+            const profile = USER_PROFILES[slip.user];
+            if (profile && walletSelect && appState.wallets.some(w => w.id === profile.defaultWalletId)) {
+              walletSelect.value = profile.defaultWalletId;
+            }
+          }
+
+          autoTxCheckbox.checked = Boolean(linkedTx);
+          autoTxLabel.textContent = linkedTx
+            ? 'Perbarui transaksi pemasukan terkait di:'
+            : 'Catat juga sebagai Pemasukan ke:';
+
+          renderPayslipRows();
+          openModal('payslip-modal');
+          return;
+        }
+      }
+
+      idInput.value = '';
+      titleEl.textContent = 'Buat Rincian Slip Gaji';
+      submitBtn.textContent = 'Simpan Slip Gaji';
+      autoTxCheckbox.checked = true;
+      autoTxLabel.textContent = 'Otomatis catat sebagai Pemasukan ke:';
       document.getElementById('ps-user').value = appState.currentUser;
       document.getElementById('ps-date').value = new Date().toISOString().slice(0, 10);
       updatePayslipDefaults();
@@ -3457,6 +3559,7 @@ function doGet(e) {
 
     function savePayslip(e) {
       e.preventDefault();
+      const editId = document.getElementById('ps-id').value;
       const { gross, ded, net } = calcPayslipPreview();
       const incomeItems = currentPayslipForm.incomeItems
         .map(i => ({ label: (i.label || '').trim() || 'Pendapatan Tambahan', amount: Number(i.amount) || 0 }))
@@ -3465,36 +3568,105 @@ function doGet(e) {
         .map(i => ({ label: (i.label || '').trim() || 'Potongan Tambahan', amount: Number(i.amount) || 0 }))
         .filter(i => i.amount > 0 || i.label !== 'Potongan Tambahan');
 
-      const slip = {
-        id: 'ps_' + Date.now(),
-        user: document.getElementById('ps-user').value,
-        company: document.getElementById('ps-company').value.trim(),
-        date: document.getElementById('ps-date').value,
-        incomeItems,
-        deductionItems,
-        gross,
-        deductions: ded,
-        netPay: net
-      };
-      appState.slips.push(slip);
+      const user = document.getElementById('ps-user').value;
+      const company = document.getElementById('ps-company').value.trim();
+      const date = document.getElementById('ps-date').value;
+      const targetWallet = document.getElementById('ps-target-wallet').value;
+      const autoTxChecked = document.getElementById('ps-auto-tx').checked;
 
-      if (document.getElementById('ps-auto-tx').checked && net > 0) {
-        appState.transactions.push({
-          id: 'tx_ps_' + Date.now(),
-          type: 'income',
-          amount: net,
-          category: 'Gaji Bulanan',
-          walletId: document.getElementById('ps-target-wallet').value,
-          date: slip.date,
-          user: slip.user,
-          note: `Gaji Bersih - ${slip.company}`
-        });
+      if (editId) {
+        const idx = appState.slips.findIndex(s => s.id === editId);
+        if (idx !== -1) {
+          const oldSlip = appState.slips[idx];
+          const linkedTxIdx = oldSlip.linkedTxId
+            ? appState.transactions.findIndex(t => t.id === oldSlip.linkedTxId)
+            : appState.transactions.findIndex(t =>
+                t.type === 'income' &&
+                t.category === 'Gaji Bulanan' &&
+                t.date === oldSlip.date &&
+                t.user === oldSlip.user &&
+                (t.note || '').includes(oldSlip.company || '')
+              );
+
+          let linkedTxId = oldSlip.linkedTxId || (linkedTxIdx !== -1 ? appState.transactions[linkedTxIdx].id : null);
+
+          if (autoTxChecked && net > 0) {
+            if (linkedTxIdx !== -1) {
+              appState.transactions[linkedTxIdx] = {
+                ...appState.transactions[linkedTxIdx],
+                amount: net,
+                walletId: targetWallet,
+                date,
+                user,
+                note: `Gaji Bersih - ${company}`
+              };
+            } else {
+              linkedTxId = 'tx_ps_' + Date.now();
+              appState.transactions.push({
+                id: linkedTxId,
+                type: 'income',
+                amount: net,
+                category: 'Gaji Bulanan',
+                walletId: targetWallet,
+                date,
+                user,
+                note: `Gaji Bersih - ${company}`
+              });
+            }
+          } else if (!autoTxChecked && linkedTxIdx !== -1) {
+            appState.transactions.splice(linkedTxIdx, 1);
+            linkedTxId = null;
+          }
+
+          appState.slips[idx] = {
+            ...oldSlip,
+            user,
+            company,
+            date,
+            walletId: targetWallet,
+            linkedTxId,
+            incomeItems,
+            deductionItems,
+            gross,
+            deductions: ded,
+            netPay: net
+          };
+        }
+      } else {
+        const linkedTxId = (autoTxChecked && net > 0) ? ('tx_ps_' + Date.now()) : null;
+        const slip = {
+          id: 'ps_' + Date.now(),
+          user,
+          company,
+          date,
+          walletId: targetWallet,
+          linkedTxId,
+          incomeItems,
+          deductionItems,
+          gross,
+          deductions: ded,
+          netPay: net
+        };
+        appState.slips.push(slip);
+
+        if (linkedTxId) {
+          appState.transactions.push({
+            id: linkedTxId,
+            type: 'income',
+            amount: net,
+            category: 'Gaji Bulanan',
+            walletId: targetWallet,
+            date: slip.date,
+            user: slip.user,
+            note: `Gaji Bersih - ${slip.company}`
+          });
+        }
       }
 
       saveState(true);
       closeModal('payslip-modal');
       renderAll();
-      showToast('Slip gaji tersimpan & masuk ke saldo!', 'success');
+      showToast(editId ? 'Perubahan slip gaji berhasil disimpan!' : 'Slip gaji tersimpan & masuk ke saldo!', 'success');
     }
 
     function renderPayslips() {
@@ -3516,6 +3688,9 @@ function doGet(e) {
               <p class="text-[11px] text-slate-400">Tanggal Gajian: ${s.date}</p>
             </div>
             <div class="flex gap-1.5">
+              <button onclick="openPayslipModal('${s.id}')" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-amber-50 hover:text-amber-600" title="Edit Slip Gaji">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </button>
               <button onclick="printPayslip('${s.id}')" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-brand-50 hover:text-brand-600" title="Cetak / PDF">
                 <i data-lucide="printer" class="w-4 h-4"></i>
               </button>
