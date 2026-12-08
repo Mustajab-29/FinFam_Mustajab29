@@ -593,6 +593,9 @@
                 <button type="button" onclick="copyShadowFromPrevMonth()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold hover:bg-slate-200 transition-all">
                   Salin Bulan Lalu
                 </button>
+                <button type="button" onclick="clearAllShadowPlans()" class="px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-800/60 text-xs font-bold hover:bg-rose-100 flex items-center gap-1.5 transition-all">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus Semua Rencana
+                </button>
                 <button type="button" onclick="openShadowModal()" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold hover:bg-brand-700 flex items-center gap-1.5 shadow-md shadow-brand-500/20">
                   <i data-lucide="plus" class="w-4 h-4"></i> Tambah Pos
                 </button>
@@ -3878,6 +3881,47 @@ function doPost(e) {
       appState.shadowPlans = appState.shadowPlans.filter(p => p.id !== id);
       saveState(true);
       renderShadowPlans();
+    }
+
+    async function clearAllShadowPlans() {
+      const allPlans = (appState.shadowPlans || []).map((p, idx) => normalizeShadowRecord(p, idx));
+      let targetYm = selectedMonth;
+      let targetPlans = allPlans.filter(p => getShadowPeriodYm(p) === targetYm);
+
+      if (targetPlans.length === 0 && allPlans.length > 0) {
+        const sortedPeriods = allPlans.map(p => getShadowPeriodYm(p)).filter(ym => /^\d{4}-\d{2}$/.test(ym)).sort();
+        if (sortedPeriods.length > 0) {
+          targetYm = sortedPeriods[sortedPeriods.length - 1];
+          targetPlans = allPlans.filter(p => getShadowPeriodYm(p) === targetYm);
+        } else {
+          targetYm = '';
+          targetPlans = allPlans;
+        }
+      }
+
+      if (targetPlans.length === 0) {
+        showToast('Tidak ada pos rencana gaji untuk dihapus.', 'info');
+        return;
+      }
+
+      const periodDesc = targetYm ? `periode ${formatMonthLabel(targetYm)}` : 'daftar rencana gaji';
+      const ok = await showConfirmModal(
+        'Hapus Semua Rencana?',
+        `Yakin ingin menghapus seluruh ${targetPlans.length} pos rencana gaji pada ${periodDesc}? Tindakan ini tidak dapat dibatalkan.`
+      );
+      if (!ok) return;
+
+      const targetIds = new Set(targetPlans.map(p => p.id));
+      appState.shadowPlans = (appState.shadowPlans || []).filter((p, idx) => {
+        const norm = normalizeShadowRecord(p, idx);
+        const matchById = targetIds.has(norm.id);
+        const matchByPeriod = targetYm ? getShadowPeriodYm(norm) === targetYm : true;
+        return !(matchById || matchByPeriod);
+      });
+
+      saveState(true);
+      renderAll();
+      showToast(`Semua rencana gaji (${targetPlans.length} pos) telah dihapus!`, 'info');
     }
 
     function clearShadowSearch() {
