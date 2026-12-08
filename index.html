@@ -582,6 +582,40 @@
               </div>
             </div>
 
+            <!-- Breakdown Total Kewajiban, Cicilan & Pos Lainnya di Rencana Gaji -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+              <div class="px-4 py-3 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-800/50 flex items-center justify-between">
+                <div>
+                  <span class="text-[11px] font-bold text-indigo-700 dark:text-indigo-300 block">Total Rencana Kewajiban</span>
+                  <span id="shadow-obligation-count" class="text-[10px] text-indigo-500/80">0 pos kewajiban</span>
+                </div>
+                <p id="shadow-obligation-total" class="text-sm font-extrabold font-mono text-indigo-700 dark:text-indigo-300">Rp 0</p>
+              </div>
+              <div class="px-4 py-3 rounded-2xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-800/50 flex items-center justify-between">
+                <div>
+                  <span class="text-[11px] font-bold text-rose-700 dark:text-rose-300 block">Total Rencana Cicilan</span>
+                  <span id="shadow-installment-count" class="text-[10px] text-rose-500/80">0 pos cicilan</span>
+                </div>
+                <p id="shadow-installment-total" class="text-sm font-extrabold font-mono text-rose-700 dark:text-rose-300">Rp 0</p>
+              </div>
+              <div class="px-4 py-3 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50 flex items-center justify-between">
+                <div>
+                  <span class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 block">Pos Lainnya & Tabungan</span>
+                  <span id="shadow-other-count" class="text-[10px] text-emerald-500/80">0 pos lainnya</span>
+                </div>
+                <p id="shadow-other-total" class="text-sm font-extrabold font-mono text-emerald-700 dark:text-emerald-300">Rp 0</p>
+              </div>
+            </div>
+
+            <!-- Search Bar Rencana Gaji -->
+            <div class="relative mb-4">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input type="text" id="shadow-search-input" oninput="renderShadowPlans()" placeholder="Cari pos rencana gaji atau kategori (mis: Listrik, KPR, Dapur, Cicilan)..." class="w-full pl-9 pr-9 py-2.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-brand-500">
+              <button type="button" id="clear-shadow-search-btn" onclick="clearShadowSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5" title="Hapus pencarian">
+                <i data-lucide="x-circle" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+
             <!-- Shadow Allocation List -->
             <div id="shadow-list" class="space-y-3">
               <!-- Diisi via JS -->
@@ -657,6 +691,10 @@
               </div>
               <!-- Filter Kategori Hutang (Dinamis) -->
               <div class="flex flex-wrap items-center gap-1.5 mb-3" id="debt-category-filters">
+                <!-- Diisi dinamis via JS -->
+              </div>
+              <!-- Ringkasan Total Pengelompokan Kategori Hutang -->
+              <div id="debt-category-summary-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-3">
                 <!-- Diisi dinamis via JS -->
               </div>
               <!-- Maksimal 5 item tampil (~420px), selebihnya dapat di-scroll -->
@@ -1161,9 +1199,17 @@ function doPost(e) {
           </div>
           <button onclick="closeModal('import-debt-shadow-modal')" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
         </div>
-        <div class="flex items-center justify-between pt-3 pb-1 text-[11px] shrink-0">
+        <!-- Search Bar untuk mencari Kewajiban & Hutang -->
+        <div class="relative mt-3 shrink-0">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input type="text" id="import-shadow-search" oninput="filterImportShadowList()" placeholder="Cari nama kewajiban, hutang, atau kategori (mis: PLN, KPR, CC)..." class="w-full pl-9 pr-8 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-brand-500">
+          <button type="button" id="clear-import-shadow-search" onclick="clearImportShadowSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5" title="Hapus pencarian">
+            <i data-lucide="x-circle" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+        <div class="flex items-center justify-between pt-2.5 pb-1 text-[11px] shrink-0">
           <div class="flex items-center gap-2">
-            <button type="button" onclick="toggleAllImportShadowItems(true)" class="font-bold text-brand-600 dark:text-brand-400 hover:underline">Pilih Semua</button>
+            <button type="button" onclick="toggleAllImportShadowItems(true)" class="font-bold text-brand-600 dark:text-brand-400 hover:underline">Pilih Semua (Tampil)</button>
             <span class="text-slate-300">|</span>
             <button type="button" onclick="toggleAllImportShadowItems(false)" class="font-bold text-slate-500 hover:underline">Batal Pilih</button>
           </div>
@@ -1171,6 +1217,9 @@ function doPost(e) {
         </div>
         <div id="import-debt-shadow-list" class="space-y-2.5 my-3 overflow-y-auto flex-1 pr-1">
           <!-- Diisi via JS -->
+        </div>
+        <div id="import-debt-shadow-empty-search" class="hidden text-center py-6 text-xs text-slate-400">
+          Tidak ditemukan kewajiban atau hutang yang sesuai dengan kata kunci pencarian.
         </div>
         <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
           <div>
@@ -3380,6 +3429,13 @@ function doPost(e) {
 
       const listEl = document.getElementById('import-debt-shadow-list');
       const countLbl = document.getElementById('import-shadow-count-label');
+      const searchInp = document.getElementById('import-shadow-search');
+      const clearBtn = document.getElementById('clear-import-shadow-search');
+      const emptySearchEl = document.getElementById('import-debt-shadow-empty-search');
+
+      if (searchInp) searchInp.value = '';
+      if (clearBtn) clearBtn.classList.add('hidden');
+      if (emptySearchEl) emptySearchEl.classList.add('hidden');
       if (countLbl) countLbl.textContent = `${importShadowCandidates.length} item tersedia`;
 
       if (importShadowCandidates.length === 0) {
@@ -3389,8 +3445,10 @@ function doPost(e) {
         return;
       }
 
-      listEl.innerHTML = importShadowCandidates.map(item => `
-        <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between gap-3">
+      listEl.innerHTML = importShadowCandidates.map(item => {
+        const searchKeywords = `${item.title} ${item.badge} ${item.subtitle} ${item.category}`.toLowerCase().replace(/"/g, '&quot;');
+        return `
+        <div data-search="${searchKeywords}" class="import-shadow-row p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between gap-3">
           <label class="flex items-start gap-2.5 cursor-pointer flex-1 min-w-0">
             <input type="checkbox" checked data-uid="${item.uid}" onchange="updateImportDebtTotalPreview()" class="import-debt-cb mt-0.5 rounded text-brand-600 w-4 h-4 shrink-0">
             <div class="min-w-0">
@@ -3406,15 +3464,58 @@ function doPost(e) {
             <input type="text" inputmode="numeric" id="import-shadow-amt-${item.uid}" value="${formatNumberDots(item.amount)}" oninput="formatCurrencyInput(this); updateImportDebtTotalPreview()" class="w-full px-2.5 py-1.5 text-xs font-mono font-bold rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-right">
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
 
       updateImportDebtTotalPreview();
       openModal('import-debt-shadow-modal');
+      setTimeout(() => { if (searchInp) searchInp.focus(); }, 120);
+    }
+
+    function filterImportShadowList() {
+      const searchInp = document.getElementById('import-shadow-search');
+      const clearBtn = document.getElementById('clear-import-shadow-search');
+      const emptySearchEl = document.getElementById('import-debt-shadow-empty-search');
+      const countLbl = document.getElementById('import-shadow-count-label');
+      const query = (searchInp?.value || '').trim().toLowerCase();
+
+      if (clearBtn) clearBtn.classList.toggle('hidden', query.length === 0);
+
+      const rows = document.querySelectorAll('.import-shadow-row');
+      let visibleCount = 0;
+
+      rows.forEach(row => {
+        const hay = row.dataset.search || '';
+        const match = !query || hay.includes(query);
+        row.classList.toggle('hidden', !match);
+        if (match) visibleCount++;
+      });
+
+      if (emptySearchEl) {
+        emptySearchEl.classList.toggle('hidden', !(rows.length > 0 && visibleCount === 0));
+      }
+      if (countLbl) {
+        countLbl.textContent = query
+          ? `Menampilkan ${visibleCount} dari ${rows.length} item`
+          : `${rows.length} item tersedia`;
+      }
+    }
+
+    function clearImportShadowSearch() {
+      const searchInp = document.getElementById('import-shadow-search');
+      if (searchInp) {
+        searchInp.value = '';
+        filterImportShadowList();
+        searchInp.focus();
+      }
     }
 
     function toggleAllImportShadowItems(checkedState) {
-      document.querySelectorAll('.import-debt-cb').forEach(cb => {
-        cb.checked = !!checkedState;
+      document.querySelectorAll('.import-shadow-row').forEach(row => {
+        if (!checkedState || !row.classList.contains('hidden')) {
+          const cb = row.querySelector('.import-debt-cb');
+          if (cb) cb.checked = !!checkedState;
+        }
       });
       updateImportDebtTotalPreview();
     }
@@ -3473,6 +3574,27 @@ function doPost(e) {
       renderShadowPlans();
     }
 
+    function clearShadowSearch() {
+      const inp = document.getElementById('shadow-search-input');
+      if (inp) {
+        inp.value = '';
+        renderShadowPlans();
+        inp.focus();
+      }
+    }
+
+    function classifyShadowPlanGroup(plan) {
+      const titleLower = (plan.title || '').toLowerCase();
+      const catLower = (plan.category || '').toLowerCase();
+      if (plan.sourceType === 'debt' || titleLower.startsWith('cicilan:') || titleLower.includes('cicilan') || catLower.includes('cicilan') || catLower.includes('kpr') || catLower.includes('pinjaman')) {
+        return 'installment';
+      }
+      if (plan.sourceType === 'obligation' || titleLower.startsWith('kewajiban:') || titleLower.includes('kewajiban') || catLower.includes('tagihan') || catLower.includes('orang tua') || catLower.includes('pendidikan')) {
+        return 'obligation';
+      }
+      return 'other';
+    }
+
     function renderShadowPlans() {
       const monthIncome = getMonthlyTransactions()
         .filter(t => t.type === 'income')
@@ -3481,6 +3603,26 @@ function doPost(e) {
       const plans = (appState.shadowPlans || []).filter(s => s.month === selectedMonth);
       const totalPlanned = plans.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
       const unallocated = monthIncome - totalPlanned;
+
+      // Hitung pengelompokan Kewajiban vs Cicilan vs Pos Lainnya
+      let obligationTotal = 0, obligationCount = 0;
+      let installmentTotal = 0, installmentCount = 0;
+      let otherTotal = 0, otherCount = 0;
+
+      plans.forEach(p => {
+        const amt = Number(p.amount) || 0;
+        const grp = classifyShadowPlanGroup(p);
+        if (grp === 'obligation') {
+          obligationTotal += amt;
+          obligationCount++;
+        } else if (grp === 'installment') {
+          installmentTotal += amt;
+          installmentCount++;
+        } else {
+          otherTotal += amt;
+          otherCount++;
+        }
+      });
 
       const incRefEl = document.getElementById('shadow-income-ref');
       const plannedEl = document.getElementById('shadow-total-planned');
@@ -3493,26 +3635,63 @@ function doPost(e) {
         unallocEl.className = `text-lg font-extrabold font-mono mt-1 ${unallocated < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-800 dark:text-white'}`;
       }
 
+      const obTotalEl = document.getElementById('shadow-obligation-total');
+      const obCountEl = document.getElementById('shadow-obligation-count');
+      const instTotalEl = document.getElementById('shadow-installment-total');
+      const instCountEl = document.getElementById('shadow-installment-count');
+      const othTotalEl = document.getElementById('shadow-other-total');
+      const othCountEl = document.getElementById('shadow-other-count');
+
+      if (obTotalEl) obTotalEl.textContent = formatRp(obligationTotal);
+      if (obCountEl) obCountEl.textContent = `${obligationCount} pos kewajiban`;
+      if (instTotalEl) instTotalEl.textContent = formatRp(installmentTotal);
+      if (instCountEl) instCountEl.textContent = `${installmentCount} pos cicilan`;
+      if (othTotalEl) othTotalEl.textContent = formatRp(otherTotal);
+      if (othCountEl) othCountEl.textContent = `${otherCount} pos lainnya`;
+
       const listEl = document.getElementById('shadow-list');
       if (!listEl) return;
+
+      const searchInp = document.getElementById('shadow-search-input');
+      const clearBtn = document.getElementById('clear-shadow-search-btn');
+      const query = (searchInp?.value || '').trim().toLowerCase();
+      if (clearBtn) clearBtn.classList.toggle('hidden', query.length === 0);
 
       if (plans.length === 0) {
         listEl.innerHTML = `<div class="text-center py-8 text-xs text-slate-400 border border-dashed border-slate-200 dark:border-slate-700 rounded-2xl">Belum ada pos rencana gaji untuk bulan ${formatMonthLabel(selectedMonth)}. Klik <b>"+ Tambah Pos"</b> atau <b>"Ambil dari Kewajiban & Hutang"</b>.</div>`;
         return;
       }
 
+      const filteredPlans = query
+        ? plans.filter(p => `${p.title || ''} ${p.category || ''}`.toLowerCase().includes(query))
+        : plans;
+
+      if (filteredPlans.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-8 text-xs text-slate-400 border border-dashed border-slate-200 dark:border-slate-700 rounded-2xl">Tidak ada pos rencana gaji yang cocok dengan kata kunci "<b>${query}</b>".</div>`;
+        return;
+      }
+
       const monthExpenses = getMonthlyTransactions().filter(t => t.type === 'expense');
-      listEl.innerHTML = plans.map(p => {
+      listEl.innerHTML = filteredPlans.map(p => {
         const spent = monthExpenses
           .filter(t => t.category === p.category)
           .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
         const pct = p.amount > 0 ? Math.min(100, Math.round((spent / p.amount) * 100)) : 0;
+        const grp = classifyShadowPlanGroup(p);
+        const grpBadge = grp === 'obligation'
+          ? `<span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">Kewajiban</span>`
+          : grp === 'installment'
+          ? `<span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">Cicilan</span>`
+          : '';
         return `
           <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 space-y-2">
             <div class="flex items-start justify-between gap-2">
               <div>
-                <h4 class="text-xs font-extrabold text-slate-800 dark:text-white">${p.title}</h4>
-                <p class="text-[11px] text-slate-400">${p.category} • Realisasi kategori: ${formatRp(spent)}</p>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  ${grpBadge}
+                  <h4 class="text-xs font-extrabold text-slate-800 dark:text-white">${p.title}</h4>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-0.5">${p.category} • Realisasi kategori: ${formatRp(spent)}</p>
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <span class="text-xs font-extrabold font-mono text-brand-600 dark:text-brand-400">${formatRp(p.amount)}</span>
@@ -4120,6 +4299,44 @@ function doPost(e) {
             ? 'bg-rose-600 text-white shadow-sm'
             : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-rose-50 dark:hover:bg-rose-900/20';
           return `<button type="button" onclick="setDebtCategoryFilter('${cat.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-full text-[10px] font-bold transition-all ${cls}">${label}</button>`;
+        }).join('');
+      }
+
+      // Render ringkasan totalan pengelompokan kategori hutang
+      const summaryGrid = document.getElementById('debt-category-summary-grid');
+      if (summaryGrid) {
+        const activeDebtsAll = (appState.debts || []).filter(d => !d.paid);
+        const totalAllActive = activeDebtsAll.reduce((s, d) => s + (Number(d.amount) || 0), 0);
+
+        const groupCards = [
+          {
+            key: 'all',
+            label: 'Total Semua Aktif',
+            total: totalAllActive,
+            count: activeDebtsAll.length
+          },
+          ...allCats.map(cat => {
+            const items = activeDebtsAll.filter(d => (d.category || 'Lain-lain') === cat);
+            return {
+              key: cat,
+              label: cat,
+              total: items.reduce((s, d) => s + (Number(d.amount) || 0), 0),
+              count: items.length
+            };
+          }).filter(g => g.count > 0 || selectedDebtCategoryFilter === g.key)
+        ];
+
+        summaryGrid.innerHTML = groupCards.map(g => {
+          const isSelected = selectedDebtCategoryFilter === g.key;
+          return `
+            <button type="button" onclick="setDebtCategoryFilter('${g.key.replace(/'/g, "\\'")}')" class="text-left p-2.5 rounded-2xl border transition-all ${isSelected ? 'bg-rose-50/90 dark:bg-rose-950/40 border-rose-300 dark:border-rose-700 ring-1 ring-rose-400/40' : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200/70 dark:border-slate-700/70 hover:border-rose-200'}">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] font-extrabold text-slate-600 dark:text-slate-300 truncate">${g.label}</span>
+                <span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-white dark:bg-slate-900 text-slate-500 shrink-0">${g.count}x</span>
+              </div>
+              <p class="text-xs font-extrabold font-mono text-rose-600 dark:text-rose-400 mt-1 truncate">${formatRp(g.total)}</p>
+            </button>
+          `;
         }).join('');
       }
 
