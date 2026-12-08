@@ -1996,17 +1996,40 @@ function doPost(e) {
 
       for (const c of containers) {
         for (const key of keys) {
-          const direct = parseMaybeJsonString(c[key]);
-          if (Array.isArray(direct) && direct.length > 0) return direct;
-          const foundKey = Object.keys(c).find(k => k.toLowerCase().replace(/[^a-z0-9]/g, '') === String(key).toLowerCase().replace(/[^a-z0-9]/g, ''));
+          if (Object.prototype.hasOwnProperty.call(c, key)) {
+            const direct = parseMaybeJsonString(c[key]);
+            if (Array.isArray(direct)) return direct;
+          }
+          const foundKey = Object.keys(c).find(
+            k => k.toLowerCase().replace(/[^a-z0-9]/g, '') === String(key).toLowerCase().replace(/[^a-z0-9]/g, '')
+          );
           if (foundKey) {
             const matched = parseMaybeJsonString(c[foundKey]);
-            if (Array.isArray(matched) && matched.length > 0) return matched;
+            if (Array.isArray(matched)) return matched;
           }
         }
       }
       return null;
     }
+
+    function hasExplicitCloudCollections(payload) {
+      const parsedPayload = parseMaybeJsonString(payload);
+      if (!parsedPayload || typeof parsedPayload !== 'object') return false;
+
+      const collectionKeys = [
+        ['slips', 'Slip_Gaji', 'slip_gaji', 'payslips', 'gaji'],
+        ['shadowPlans', 'Catatan_Bayangan', 'catatan_bayangan', 'Rencana_Gaji', 'rencana_gaji', 'shadow', 'budget_shadow', 'Rencana', 'rencana', 'Alokasi_Gaji', 'alokasi_gaji'],
+        ['transactions', 'Arus_Kas', 'arus_kas', 'cashflow', 'transaksi'],
+        ['debts', 'Hutang_Cicilan', 'hutang_cicilan', 'hutang', 'cicilan'],
+        ['receivables', 'Piutang', 'piutang'],
+        ['savings', 'Tabungan', 'tabungan'],
+        ['wallets', 'Kartu_Dompet', 'kartu_dompet', 'dompet', 'rekening'],
+        ['obligations', 'Kewajiban_Bulanan', 'kewajiban_bulanan', 'kewajiban']
+      ];
+
+      return collectionKeys.some(keys => pickSheetCollection(parsedPayload, keys) !== null);
+    }
+
     function extractCloudStateObject(payload) {
       const parsedPayload = parseMaybeJsonString(payload);
       if (!parsedPayload || typeof parsedPayload !== 'object') return null;
@@ -2035,21 +2058,36 @@ function doPost(e) {
       const baseObj = candidates.find(obj => !isLocalDataEmpty(obj)) || candidates[0] || {};
       const merged = (typeof baseObj === 'object' && !Array.isArray(baseObj)) ? { ...baseObj } : {};
 
-      if (Array.isArray(rawSlips) && rawSlips.length > 0) merged.slips = rawSlips;
-      if (Array.isArray(rawShadow) && rawShadow.length > 0) merged.shadowPlans = rawShadow;
-      if (Array.isArray(rawTx) && rawTx.length > 0) merged.transactions = rawTx;
-      if (Array.isArray(rawDebts) && rawDebts.length > 0) merged.debts = rawDebts;
-      if (Array.isArray(rawRec) && rawRec.length > 0) merged.receivables = rawRec;
-      if (Array.isArray(rawSav) && rawSav.length > 0) merged.savings = rawSav;
-      if (Array.isArray(rawWallets) && rawWallets.length > 0) merged.wallets = rawWallets;
-      if (Array.isArray(rawObligations) && rawObligations.length > 0) merged.obligations = rawObligations;
+      if (rawSlips !== null) merged.slips = rawSlips;
+      if (rawShadow !== null) merged.shadowPlans = rawShadow;
+      if (rawTx !== null) merged.transactions = rawTx;
+      if (rawDebts !== null) merged.debts = rawDebts;
+      if (rawRec !== null) merged.receivables = rawRec;
+      if (rawSav !== null) merged.savings = rawSav;
+      if (rawWallets !== null) merged.wallets = rawWallets;
+      if (rawObligations !== null) merged.obligations = rawObligations;
 
       return merged;
     }
 
-    function applyCloudDataToState(rawCloud) {
-      const normalizedCloud = extractCloudStateObject(rawCloud);
-      if (!normalizedCloud || isLocalDataEmpty(normalizedCloud)) return false;
+    function applyCloudDataToState(rawCloud, allowEmptyFromSheet = false) {
+      const parsedRoot = parseMaybeJsonString(rawCloud);
+      const normalizedCloud = extractCloudStateObject(parsedRoot);
+      if (!normalizedCloud) return false;
+
+      const sheetExplicitlySentState = allowEmptyFromSheet ||
+        hasExplicitCloudCollections(parsedRoot) ||
+        Object.prototype.hasOwnProperty.call(normalizedCloud, 'transactions') ||
+        Object.prototype.hasOwnProperty.call(normalizedCloud, 'slips') ||
+        Object.prototype.hasOwnProperty.call(normalizedCloud, 'shadowPlans') ||
+        Object.prototype.hasOwnProperty.call(normalizedCloud, 'savings') ||
+        Object.prototype.hasOwnProperty.call(normalizedCloud, 'debts') ||
+        Object.prototype.hasOwnProperty.call(normalizedCloud, 'receivables') ||
+        Object.prototype.hasOwnProperty.call(normalizedCloud, 'obligations');
+
+      if (!sheetExplicitlySentState && isLocalDataEmpty(normalizedCloud)) {
+        return false;
+      }
 
       const cleanTransactions = Array.isArray(normalizedCloud.transactions)
         ? normalizedCloud.transactions.map((tx, idx) => {
@@ -2079,27 +2117,27 @@ function doPost(e) {
               note: tx.note || tx.catatan || tx.keterangan || ''
             };
           })
-        : [];
+        : null;
 
       const cleanSlips = Array.isArray(normalizedCloud.slips)
         ? normalizedCloud.slips.map((s, idx) => normalizePayslipRecord(s, idx))
-        : (Array.isArray(appState.slips) ? appState.slips.map((s, idx) => normalizePayslipRecord(s, idx)) : []);
+        : null;
 
       const cleanShadow = Array.isArray(normalizedCloud.shadowPlans)
         ? normalizedCloud.shadowPlans.map((p, idx) => normalizeShadowRecord(p, idx))
-        : (Array.isArray(appState.shadowPlans) ? appState.shadowPlans.map((p, idx) => normalizeShadowRecord(p, idx)) : []);
+        : null;
 
       appState = {
         ...appState,
-        transactions: cleanTransactions.length > 0 ? cleanTransactions : appState.transactions,
-        slips: cleanSlips.length > 0 ? cleanSlips : appState.slips,
-        shadowPlans: cleanShadow.length > 0 ? cleanShadow : appState.shadowPlans,
-        savings: Array.isArray(normalizedCloud.savings) && normalizedCloud.savings.length > 0 ? normalizedCloud.savings : appState.savings,
-        debts: Array.isArray(normalizedCloud.debts) && normalizedCloud.debts.length > 0 ? normalizedCloud.debts : appState.debts,
-        receivables: Array.isArray(normalizedCloud.receivables) && normalizedCloud.receivables.length > 0 ? normalizedCloud.receivables : appState.receivables,
-        obligations: Array.isArray(normalizedCloud.obligations) && normalizedCloud.obligations.length > 0 ? normalizedCloud.obligations : appState.obligations,
+        transactions: cleanTransactions !== null ? cleanTransactions : (sheetExplicitlySentState ? [] : appState.transactions),
+        slips: cleanSlips !== null ? cleanSlips : (sheetExplicitlySentState ? [] : appState.slips),
+        shadowPlans: cleanShadow !== null ? cleanShadow : (sheetExplicitlySentState ? [] : appState.shadowPlans),
+        savings: Array.isArray(normalizedCloud.savings) ? normalizedCloud.savings : (sheetExplicitlySentState ? [] : appState.savings),
+        debts: Array.isArray(normalizedCloud.debts) ? normalizedCloud.debts : (sheetExplicitlySentState ? [] : appState.debts),
+        receivables: Array.isArray(normalizedCloud.receivables) ? normalizedCloud.receivables : (sheetExplicitlySentState ? [] : appState.receivables),
+        obligations: Array.isArray(normalizedCloud.obligations) ? normalizedCloud.obligations : (sheetExplicitlySentState ? [] : appState.obligations),
         debtCategories: (Array.isArray(normalizedCloud.debtCategories) && normalizedCloud.debtCategories.length > 0) ? normalizedCloud.debtCategories : appState.debtCategories,
-        budgetLimits: (normalizedCloud.budgetLimits && typeof normalizedCloud.budgetLimits === 'object') ? normalizedCloud.budgetLimits : appState.budgetLimits,
+        budgetLimits: (normalizedCloud.budgetLimits && typeof normalizedCloud.budgetLimits === 'object') ? normalizedCloud.budgetLimits : (sheetExplicitlySentState ? {} : appState.budgetLimits),
         wallets: (Array.isArray(normalizedCloud.wallets) && normalizedCloud.wallets.length > 0)
           ? normalizedCloud.wallets.map((w, idx) => normalizeWalletObject(w, idx))
           : appState.wallets
@@ -2130,7 +2168,7 @@ function doPost(e) {
       appState.currentUser = pendingLoginUser;
 
       if (prefetchedCloudPayload) {
-        applyCloudDataToState(prefetchedCloudPayload);
+        applyCloudDataToState(prefetchedCloudPayload, true);
         prefetchedCloudPayload = null;
       } else {
         syncSelectedMonthToLatestData();
@@ -2236,14 +2274,14 @@ function doPost(e) {
         prefetchPromise = fetchFromGasWithFallback(initialUrl)
           .then(res => {
             const extractedPreview = extractCloudStateObject(res);
-            if (res && (res.status === 'success' || res.ok === true || (extractedPreview && !isLocalDataEmpty(extractedPreview)))) {
+            if (res && (res.status === 'success' || res.ok === true || extractedPreview)) {
               prefetchedCloudPayload = res;
               if (!document.getElementById('login-screen').classList.contains('hidden')) {
                 if (extractedPreview && extractedPreview.currentUser) {
                   pendingLoginUser = extractedPreview.currentUser === 'Istri' ? 'Istri' : 'Suami';
                 }
               } else {
-                if (applyCloudDataToState(res)) {
+                if (applyCloudDataToState(res, true)) {
                   saveState(false);
                   renderAll();
                   updateSyncStatusDot('success');
@@ -2362,15 +2400,15 @@ function doPost(e) {
         }
 
         if (json) {
-          const updated = applyCloudDataToState(json);
+          const updated = applyCloudDataToState(json, true);
           if (updated) {
             saveState(false);
             renderAll();
             updateSyncStatusDot('success');
-            if (!silent) showToast('Data berhasil ditarik dari Google Sheets!', 'success');
+            if (!silent) showToast('Data berhasil diselaraskan dengan Google Sheets!', 'success');
           } else {
             updateSyncStatusDot('ready');
-            if (!silent) showToast('Spreadsheet masih kosong, tidak ada data baru untuk ditarik.', 'info');
+            if (!silent) showToast('Tidak ada data pada respons Google Sheets.', 'info');
           }
           return true;
         }
@@ -2400,31 +2438,19 @@ function doPost(e) {
       updateSyncStatusDot('syncing');
       const icon = document.getElementById('sync-icon');
       if (icon) icon.classList.add('animate-spin');
-      showToast('Menyinkronkan data dengan Google Sheets...', 'info');
+      showToast('Menarik & menyinkronkan data dengan Google Sheets...', 'info');
 
       try {
-        let cloudData = null;
-        try {
-          const json = await fetchFromGasWithFallback(url);
-          const extracted = extractCloudStateObject(json);
-          if (json && (json.status === 'success' || json.ok === true || extracted)) {
-            cloudData = extracted || json;
-          }
-        } catch (pullErr) {}
-
-        const localEmpty = isLocalDataEmpty();
-        const cloudEmpty = !cloudData || isLocalDataEmpty(cloudData);
-
-        if (localEmpty && !cloudEmpty) {
-          applyCloudDataToState(cloudData);
+        const json = await fetchFromGasWithFallback(url);
+        const extracted = extractCloudStateObject(json);
+        if (json && (json.status === 'success' || json.ok === true || extracted)) {
+          applyCloudDataToState(extracted || json, true);
           saveState(false);
           renderAll();
+          await syncAllDataToGoogleSheet(true, isLocalDataEmpty());
           updateSyncStatusDot('success');
-          showToast('Data Cloud dipulihkan ke aplikasi!', 'success');
-          return;
-        }
-
-        if (!localEmpty) {
+          showToast('Data berhasil ditarik & diselaraskan dengan Google Sheets!', 'success');
+        } else if (!isLocalDataEmpty()) {
           await syncAllDataToGoogleSheet(false, false);
         } else {
           updateSyncStatusDot('ready');
