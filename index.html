@@ -347,11 +347,11 @@
         <button onclick="switchTab('debts')" data-tab="debts" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all text-left text-slate-300 hover:bg-slate-800 hover:text-white">
           <i data-lucide="credit-card" class="w-4 h-4"></i> Hutang & Cicilan
         </button>
-        <button onclick="switchTab('obligations')" data-tab="obligations" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all text-left text-slate-300 hover:bg-slate-800 hover:text-white">
-          <i data-lucide="calendar-check-2" class="w-4 h-4"></i> Kewajiban Bulanan
-        </button>
         <button onclick="switchTab('receivables')" data-tab="receivables" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all text-left text-slate-300 hover:bg-slate-800 hover:text-white">
           <i data-lucide="hand-coins" class="w-4 h-4"></i> Piutang
+        </button>
+        <button onclick="switchTab('obligations')" data-tab="obligations" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all text-left text-slate-300 hover:bg-slate-800 hover:text-white">
+          <i data-lucide="calendar-check-2" class="w-4 h-4"></i> Kewajiban Bulanan
         </button>
         <button onclick="switchTab('ai')" data-tab="ai" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all text-left text-slate-300 hover:bg-slate-800 hover:text-white">
           <i data-lucide="bot" class="w-4 h-4"></i> Asisten AI & Analisa
@@ -4473,115 +4473,6 @@ function doPost(e) {
       populateSelectOptions();
       renderDebtCategoriesManager();
       renderDebts();
-      showToast(`Kategori "${catName}" dihapus`, 'info');
-    }
-
-    function renderDebts() {
-      const badgeEl = document.getElementById('debts-active-period-badge');
-      if (badgeEl) badgeEl.textContent = formatMonthLabel(selectedMonth);
-
-      const filterBar = document.getElementById('debt-category-filters');
-      const allCats = (Array.isArray(appState.debtCategories) && appState.debtCategories.length > 0)
-        ? appState.debtCategories
-        : [...DEFAULT_DEBT_CATEGORIES];
-
-      if (filterBar) {
-        const filterOptions = ['all', ...allCats];
-        filterBar.innerHTML = filterOptions.map(cat => {
-          const isActive = selectedDebtCategoryFilter === cat;
-          const label = cat === 'all' ? 'Semua' : cat;
-          const cls = isActive
-            ? 'bg-rose-600 text-white shadow-sm'
-            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-rose-50 dark:hover:bg-rose-900/20';
-          return `<button type="button" onclick="setDebtCategoryFilter('${cat.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-full text-[10px] font-bold transition-all ${cls}">${label}</button>`;
-        }).join('');
-      }
-
-      // Render ringkasan totalan pengelompokan kategori hutang
-      const summaryGrid = document.getElementById('debt-category-summary-grid');
-      if (summaryGrid) {
-        const activeDebtsAll = (appState.debts || []).filter(d => !d.paid);
-        const totalAllActive = activeDebtsAll.reduce((s, d) => s + (Number(d.amount) || 0), 0);
-
-        const groupCards = [
-          {
-            key: 'all',
-            label: 'Total Semua Hutang Aktif',
-            total: totalAllActive,
-            count: activeDebtsAll.length
-          },
-          ...allCats.map(cat => {
-            const items = activeDebtsAll.filter(d => (d.category || 'Lain-lain') === cat);
-            return {
-              key: cat,
-              label: cat,
-              total: items.reduce((s, d) => s + (Number(d.amount) || 0), 0),
-              count: items.length
-            };
-          })
-        ];
-
-        summaryGrid.innerHTML = groupCards.map(g => {
-          const isSelected = selectedDebtCategoryFilter === g.key;
-          return `
-            <button type="button" onclick="setDebtCategoryFilter('${g.key.replace(/'/g, "\\'")}')" class="text-left p-3.5 rounded-2xl border transition-all ${isSelected ? 'bg-rose-50/90 dark:bg-rose-950/40 border-rose-300 dark:border-rose-700 ring-1 ring-rose-400/40' : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200/70 dark:border-slate-700/70 hover:border-rose-200'}">
-              <div class="flex items-center justify-between gap-1.5">
-                <span class="text-xs font-extrabold text-slate-700 dark:text-slate-200 truncate">${g.label}</span>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white dark:bg-slate-900 text-slate-500 shrink-0">${g.count} item</span>
-              </div>
-              <p class="text-sm sm:text-base font-extrabold font-mono text-rose-600 dark:text-rose-400 mt-1.5 truncate">${formatRp(g.total)}</p>
-            </button>
-          `;
-        }).join('');
-      }
-
-      const filteredDebts = (appState.debts || []).filter(d => {
-        if (selectedDebtCategoryFilter === 'all') return true;
-        return (d.category || 'Lain-lain') === selectedDebtCategoryFilter;
-      });
-
-      const payableCountEl = document.getElementById('debts-payable-count');
-      if (payableCountEl) payableCountEl.textContent = `${filteredDebts.length} item`;
-
-      const payEl = document.getElementById('debts-payable-list');
-      payEl.innerHTML = filteredDebts.length === 0
-        ? `<p class="text-xs text-slate-400 text-center py-6">${selectedDebtCategoryFilter === 'all' ? 'Tidak ada catatan hutang.' : `Tidak ada hutang pada kategori ${selectedDebtCategoryFilter}.`}</p>`
-        : filteredDebts.map(d => {
-            const isPaidThisMonth = Array.isArray(d.paidMonths) && d.paidMonths.includes(selectedMonth);
-            const catLabel = d.category || 'Lain-lain';
-            const catBadgeStyle = catLabel === 'KPR'
-              ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300'
-              : catLabel === 'CC'
-              ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
-              : catLabel === 'Pinjol'
-              ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300'
-              : 'bg-slate-200/80 text-slate-700 dark:bg-slate-700 dark:text-slate-200';
-            return `
-            <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between gap-2 ${d.paid ? 'opacity-50' : ''}">
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${catBadgeStyle}">${catLabel}</span>
-                  <p class="text-xs font-extrabold truncate ${d.paid ? 'line-through' : ''}">${d.title}</p>
-                  ${!d.paid && isPaidThisMonth ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">Lunas Bln Ini</span>` : ''}
-                </div>
-                <p class="text-[11px] text-slate-400 mt-0.5 truncate">Jatuh tempo: ${d.due} • ${formatRp(d.amount)}</p>
-              </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                ${!d.paid ? `
-                  <button onclick="openSettleDebtModal('payable', '${d.id}', 'monthly')" class="px-2.5 py-1.5 rounded-xl ${isPaidThisMonth ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white hover:bg-rose-700'} text-[11px] font-bold shadow-sm transition-all">
-                    ${isPaidThisMonth ? 'Terbayar' : 'Bayar Bln Ini'}
-                  </button>
-                  <button onclick="openSettleDebtModal('payable', '${d.id}', 'full')" title="Lunasi Total & Tutup Permanen" class="px-2 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-300 text-[10px] font-bold">
-                    Lunas
-                  </button>
-                ` : `<span class="text-[11px] font-bold text-emerald-600">Lunas</span>`}
-                <button onclick="deleteDebtItem('payable', '${d.id}')" class="p-1 text-slate-400 hover:text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-              </div>
-            </div>
-          `;
-          }).join('');
-
-      renderReceivables();
       lucide.createIcons();
     }
 
