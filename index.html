@@ -2773,7 +2773,11 @@ function doPost(e) {
     function getMonthlyTransactions() {
       return appState.transactions
         .filter(tx => normalizePeriodYm(tx.period, tx.date) === selectedMonth)
-        .sort((a, b) => new Date(b.date) - new Date(a.date));
+        .sort((a, b) => {
+          const dateDiff = new Date(a.date) - new Date(b.date);
+          if (dateDiff !== 0) return dateDiff;
+          return String(a.id || '').localeCompare(String(b.id || ''));
+        });
     }
 
     // Helper: cek apakah hutang/cicilan sudah lunas di bulan aktif atau lunas permanen
