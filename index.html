@@ -736,6 +736,64 @@
         </section>
 
         <!-- =================================================================== -->
+        <!-- TAB 6A-1: MENU HUTANG & CICILAN                                     -->
+        <!-- =================================================================== -->
+        <section id="view-debts" class="tab-view hidden space-y-6 animate-fade-in">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">Buku Hutang & Cicilan Keluarga</h2>
+                <span id="debts-active-period-badge" class="px-2.5 py-0.5 rounded-full bg-rose-50 dark:bg-rose-900/40 text-rose-600 dark:text-rose-300 text-[10px] font-bold">Periode Aktif</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">Kelola cicilan KPR, kartu kredit, pinjaman, dan pantau status pembayaran per bulan</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="openDebtCategoryModal()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center gap-1.5 hover:bg-slate-200">
+                <i data-lucide="tags" class="w-4 h-4"></i> Kategori
+              </button>
+              <button type="button" onclick="openDebtModal('payable')" class="px-4 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold flex items-center gap-1.5 hover:bg-rose-700 shadow-md shadow-rose-500/20">
+                <i data-lucide="plus" class="w-4 h-4"></i> Catat Hutang Baru
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="bg-white dark:bg-slate-900 px-4 py-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex items-center justify-between sm:block">
+              <span class="text-xs text-slate-400">Hutang Aktif Bulan Ini</span>
+              <p id="debts-total-active" class="text-base sm:text-lg font-extrabold font-mono text-rose-600 dark:text-rose-400 sm:mt-0.5">Rp 0</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 px-4 py-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex items-center justify-between sm:block">
+              <span class="text-xs text-slate-400">Total Nominal Terdaftar</span>
+              <p id="debts-total-all" class="text-base sm:text-lg font-extrabold font-mono text-slate-800 dark:text-white sm:mt-0.5">Rp 0</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 px-4 py-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex items-center justify-between sm:block">
+              <span class="text-xs text-slate-400">Jumlah Catatan</span>
+              <p id="debts-total-items" class="text-base sm:text-lg font-extrabold text-indigo-600 dark:text-indigo-400 sm:mt-0.5">0 item</p>
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <h3 class="text-sm font-extrabold text-rose-600 dark:text-rose-400 flex items-center gap-2">
+                <i data-lucide="credit-card" class="w-4 h-4"></i> Ringkasan per Kategori
+              </h3>
+              <span id="debts-payable-count" class="text-[11px] font-bold text-slate-500">0 aktif • Total Rp 0</span>
+            </div>
+            <div id="debt-category-summary-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <h3 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="list-checks" class="w-4 h-4 text-rose-600"></i> Rincian Hutang & Cicilan
+              </h3>
+              <div id="debt-category-filters" class="flex flex-wrap gap-1.5"></div>
+            </div>
+            <div id="debts-payable-list" class="space-y-2.5 max-h-[520px] overflow-y-auto pr-1"></div>
+          </div>
+        </section>
+
+        <!-- =================================================================== -->
         <!-- TAB 6B: MENU KEWAJIBAN BULANAN                                      -->
         <!-- =================================================================== -->
         <section id="view-obligations" class="tab-view hidden space-y-5 animate-fade-in">
@@ -1568,6 +1626,23 @@ function doPost(e) {
 
     const DEFAULT_DEBT_CATEGORIES = ['KPR', 'CC', 'Pinjol', 'Pribadi', 'Lain-lain'];
 
+    const DEFAULT_DEBT_SEED = [
+      { id: 'seed_db_cc_bri', title: 'CC BRI', category: 'CC', amount: 785000, dueDay: 15, walletId: 'w_ocbc' },
+      { id: 'seed_db_cc_ocbc', title: 'CC OCBC NISP', category: 'CC', amount: 170000, dueDay: 15, walletId: 'w_ocbc' },
+      { id: 'seed_db_kredivo_gym', title: 'KREDIVO - GYM', category: 'Pinjol', amount: 990000, dueDay: 20, walletId: 'w_ocbc' },
+      { id: 'seed_db_kredivo_irul', title: 'KREDIVO IRUL', category: 'Pinjol', amount: 160000, dueDay: 20, walletId: 'w_ocbc' },
+      { id: 'seed_db_kredivo_kiki', title: 'KREDIVO - KIKI', category: 'Pinjol', amount: 68070, dueDay: 20, walletId: 'w_bca' },
+      { id: 'seed_db_yup_irul_1', title: 'YUP IRUL', category: 'Pinjol', amount: 1061000, dueDay: 20, walletId: 'w_ocbc' },
+      { id: 'seed_db_tiktok_kiki', title: 'TIKTOK - KIKI', category: 'Pinjol', amount: 987190, dueDay: 20, walletId: 'w_bca' },
+      { id: 'seed_db_tiktok_irul', title: 'TIKTOK IRUL', category: 'Pinjol', amount: 200000, dueDay: 20, walletId: 'w_ocbc' },
+      { id: 'seed_db_lazada', title: 'LAZADA', category: 'Pinjol', amount: 432000, dueDay: 20, walletId: 'w_ewallet' },
+      { id: 'seed_db_taspen_mamah', title: 'Taspen mamah', category: 'Pribadi', amount: 250000, dueDay: 25, walletId: 'w_ocbc' },
+      { id: 'seed_db_bang_zul', title: 'UTANG KE BANG ZUL', category: 'Pribadi', amount: 10000000, dueDay: 25, walletId: 'w_ocbc' },
+      { id: 'seed_db_yup_irul_2', title: 'YUP IRUL (Cicilan 2)', category: 'Pinjol', amount: 2750000, dueDay: 20, walletId: 'w_ocbc' },
+      { id: 'seed_db_kpr_kirana', title: 'RUMAH KIRANA d4', category: 'KPR', amount: 6218000, dueDay: 10, walletId: 'w_ocbc' },
+      { id: 'seed_db_emas', title: 'EMAS', category: 'Pribadi', amount: 0, dueDay: 28, walletId: 'w_bca' }
+    ];
+
     const DEFAULT_WALLETS = [
       { id: 'w_ocbc', bankName: 'OCBC', ownerName: 'M. KHAERUL MUSTAJAB', name: 'OCBC - M. KHAERUL MUSTAJAB', color: 'from-rose-600 to-red-800', includedInRunning: true },
       { id: 'w_bca', bankName: 'BCA', ownerName: 'KIKI PUTRIANI', name: 'BCA - KIKI PUTRIANI', color: 'from-blue-600 to-indigo-700', includedInRunning: true },
@@ -2106,8 +2181,53 @@ function doPost(e) {
           : appState.wallets
       };
 
+      ensureDefaultDebtsSeeded(false);
       syncSelectedMonthToLatestData();
       return true;
+    }
+
+    function ensureDefaultDebtsSeeded(forceToast = false) {
+      if (!Array.isArray(appState.debts)) appState.debts = [];
+      const baseYm = /^\d{4}-\d{2}$/.test(selectedMonth) ? selectedMonth : new Date().toISOString().slice(0, 7);
+
+      if (appState.debts.length === 0) {
+        appState.debts = DEFAULT_DEBT_SEED.map(item => ({
+          id: item.id,
+          title: item.title,
+          category: item.category,
+          amount: item.amount,
+          due: `${baseYm}-${String(item.dueDay).padStart(2, '0')}`,
+          walletId: item.walletId,
+          paid: false,
+          paidMonths: []
+        }));
+        return DEFAULT_DEBT_SEED.length;
+      }
+
+      if (forceToast) {
+        let added = 0;
+        const existingKeys = new Set(
+          appState.debts.map(d => `${String(d.category || '').toLowerCase()}|${String(d.title || '').toLowerCase()}|${Number(d.amount) || 0}`)
+        );
+        DEFAULT_DEBT_SEED.forEach(item => {
+          const key = `${item.category.toLowerCase()}|${item.title.toLowerCase()}|${item.amount}`;
+          if (!existingKeys.has(key)) {
+            appState.debts.push({
+              id: `${item.id}_${Date.now()}_${added}`,
+              title: item.title,
+              category: item.category,
+              amount: item.amount,
+              due: `${baseYm}-${String(item.dueDay).padStart(2, '0')}`,
+              walletId: item.walletId,
+              paid: false,
+              paidMonths: []
+            });
+            added++;
+          }
+        });
+        return added;
+      }
+      return 0;
     }
 
     function syncSelectedMonthToLatestData() {
@@ -2222,9 +2342,16 @@ function doPost(e) {
           if (!Array.isArray(appState.debtCategories) || appState.debtCategories.length === 0) {
             appState.debtCategories = [...DEFAULT_DEBT_CATEGORIES];
           }
+          if (!Array.isArray(appState.debts) || appState.debts.length === 0) {
+            ensureDefaultDebtsSeeded(false);
+          }
         }
       } catch (e) {
         console.error('Gagal memuat data lokal:', e);
+      }
+
+      if (!Array.isArray(appState.debts) || appState.debts.length === 0) {
+        ensureDefaultDebtsSeeded(false);
       }
 
       if (appState.darkMode) document.documentElement.classList.add('dark');
@@ -4517,10 +4644,17 @@ function doPost(e) {
       const totalActive = activeDebts.reduce((s, d) => s + (Number(d.amount) || 0), 0);
       const totalAll = allDebts.reduce((s, d) => s + (Number(d.amount) || 0), 0);
 
-      document.getElementById('debts-total-active').textContent = formatRp(totalActive);
-      document.getElementById('debts-total-all').textContent = formatRp(totalAll);
-      document.getElementById('debts-total-items').textContent = `${allDebts.length} item`;
-      document.getElementById('debts-payable-count').textContent = `${activeDebts.length} aktif • Total ${formatRp(totalActive)}`;
+      const totalActiveEl = document.getElementById('debts-total-active');
+      if (totalActiveEl) totalActiveEl.textContent = formatRp(totalActive);
+
+      const totalAllEl = document.getElementById('debts-total-all');
+      if (totalAllEl) totalAllEl.textContent = formatRp(totalAll);
+
+      const totalItemsEl = document.getElementById('debts-total-items');
+      if (totalItemsEl) totalItemsEl.textContent = `${allDebts.length} item`;
+
+      const payableCountEl = document.getElementById('debts-payable-count');
+      if (payableCountEl) payableCountEl.textContent = `${activeDebts.length} aktif • Total ${formatRp(totalActive)}`;
 
       const cats = Array.isArray(appState.debtCategories) ? appState.debtCategories : DEFAULT_DEBT_CATEGORIES;
       const summaryGrid = document.getElementById('debt-category-summary-grid');
@@ -4907,19 +5041,10 @@ function doPost(e) {
         { id: 'demo_1', type: 'income', amount: 8500000, category: 'Gaji Bulanan', walletId: 'w_ocbc', date: `${ym}-01`, user: 'Suami', note: 'Gaji Bulanan Suami' },
         { id: 'demo_2', type: 'expense', amount: 1500000, category: 'Belanja Dapur & Sembako', walletId: 'w_bca', date: `${ym}-03`, user: 'Istri', note: 'Belanja Bulanan Supermarket' }
       );
-      appState.debts.push({
-        id: 'demo_db_1',
-        title: 'Cicilan KPR Rumah',
-        category: 'KPR',
-        amount: 2500000,
-        due: `${ym}-15`,
-        walletId: 'w_ocbc',
-        paid: false,
-        paidMonths: []
-      });
+      const addedDebts = ensureDefaultDebtsSeeded(true);
       saveState(true);
       renderAll();
-      showToast('Data contoh berhasil dimuat!', 'success');
+      showToast(addedDebts > 0 ? `Data contoh & ${addedDebts} rincian hutang dimuat!` : 'Data contoh berhasil dimuat!', 'success');
     }
 
     async function resetAllData() {
